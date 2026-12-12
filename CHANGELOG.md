@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0 (12 December 2026)
+
+New cards, a smoother paste and many more fun stats.
+
+- Share card: a spoiler-free image of any dive
+- New dashboard cards: "Better than X% of players" per dive, last-week recap, personal records
+- Backup: last-backup info, reminder after 14 days, save a backup through the share sheet on phones
+- iPhone: install prompt explains Safari's 7-day data limit; the app asks the browser to keep its data
+- Paste preview: Save comes first and stays visible, columns line up, Discard button
+- Phones: tabs in a bottom bar, header scrolls away
+- Fun stats: 6 per set in two columns, no zero or empty results
+- New fun stats (journey, form, calendar, tiers, categories, questions, Polish answers, depth), merged with similar existing ones
+- Stats about change say whether you went up or down, plus "Since you last checked", which compares with what the app saw before your latest dives
+- Fresher sets: a new set each day and after each dive, stats you haven't seen lately first, themes mixed, stats about the latest dive favoured on the day you add it
+
 ## 1.2.0 (12 December 2026)
 
 Trackrill moves from an HTML file to a website you can install as an app.
@@ -10,14 +25,7 @@ Trackrill moves from an HTML file to a website you can install as an app.
 - Strict security setup: no data leaves your browser, Chart.js served from the site
 - Paste: one-tap "Paste from clipboard" in Chrome-type browsers, and pasting into the box reads it straight away
 - Reads results pages copied on a phone
-- Paste preview: Save comes first and stays visible, columns line up, Discard button
 - Category check: "✓ OK" button to keep a guessed category
-- Share card: a spoiler-free image of any dive
-- New dashboard cards: "Better than X% of players" per dive, last-week recap, personal records
-- Backup: last-backup info, reminder after 14 days, save a backup through the share sheet on phones
-- iPhone: install prompt explains Safari's 7-day data limit; the app asks the browser to keep its data
-- Phones: tabs in a bottom bar, header scrolls away
-- Fun stats: 6 per set in two columns, no zero or empty results
 
 ## 1.1.0 (7 December 2026)
 
