@@ -47,6 +47,10 @@ You don't need a paid Krillion plan or its archive. Add each day right after you
 - Clearing your browser data deletes your dives, so keep a backup. Trackrill reminds you when your last backup is getting old, and on phones you can save a backup straight to Files or Drive.
 - On iPhone, install the app (Share, then Add to Home Screen). Safari can clear a website's data after 7 days without a visit, but installed apps keep theirs.
 
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## Credits
 
 Charts by [Chart.js](https://www.chartjs.org) 4.4.1 (MIT License).
