@@ -59,7 +59,7 @@ function parseText(t){
     const parts=blk.split('tap a round for every answer');
     const rounds=[];
     if(parts[1]){
-      const L=parts[1].split('\n').map(s=>s.trim().replace(/^[*\-•]\s+/,'')).filter(Boolean);
+      const L=parts[1].split('\n').map(s=>s.trim().replace(/^[*\-•]\s+/,'')).filter(s=>s&&s!=='+'); // phone copies add a '+' line after each round
       let i=0;
       while(i<L.length && rounds.length<7 && /^[1-7]$/.test(L[i])){
         const q=L[i+1], a=L[i+2]; let j=i+3, picks=null;
