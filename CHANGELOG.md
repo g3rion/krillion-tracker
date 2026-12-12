@@ -1,0 +1,63 @@
+# Changelog
+
+## 1.3.0 (12 December 2026)
+
+New cards, a smoother paste and many more fun stats.
+
+- Share card: a spoiler-free image of any dive
+- New dashboard cards: "Better than X% of players" per dive, last-week recap, personal records
+- Backup: last-backup info, reminder after 14 days, save a backup through the share sheet on phones
+- iPhone: install prompt explains Safari's 7-day data limit; the app asks the browser to keep its data
+- Paste preview: Save comes first and stays visible, columns line up, Discard button
+- Phones: tabs in a bottom bar, header scrolls away
+- Fun stats: 6 per set in two columns, no zero or empty results
+- New fun stats (journey, form, calendar, tiers, categories, questions, Polish answers, depth), merged with similar existing ones
+- Stats about change say whether you went up or down, plus "Since you last checked", which compares with what the app saw before your latest dives
+- Fresher sets: a new set each day and after each dive, stats you haven't seen lately first, themes mixed, stats about the latest dive favoured on the day you add it
+- New category "People & society" (jobs, government, religion, mythology, holidays, famous people). Saved data and backups from any earlier version are converted automatically: matching "Everyday & general" answers move over, nothing else changes
+- Category guessing learns from you: the same question gets the category you gave it before, and words from questions you re-categorised count next time
+- Polish tag: also set when the answer or question mentions Poland or Polish, or when you tagged the same answer before; Polish-looking spellings get a one-tap "Polish?" suggestion
+- Skill web: last 30 days drawn over all time, rings at the tier values, tap a category to open its answers in History
+
+## 1.2.0 (12 December 2026)
+
+Trackrill moves from an HTML file to a website you can install as an app.
+
+- Hosted on GitHub Pages at https://g3rion.github.io/krillion-tracker/
+- Installable: Install button in Chrome and Edge, Add to Home Screen on iPhone
+- Works offline after the first visit and updates itself, with a Reload banner when a new version is ready
+- Strict security setup: no data leaves your browser, Chart.js served from the site
+- Paste: one-tap "Paste from clipboard" in Chrome-type browsers, and pasting into the box reads it straight away
+- Reads results pages copied on a phone
+- Category check: "✓ OK" button to keep a guessed category
+
+## 1.1.0 (7 December 2026)
+
+Includes the work first numbered 1.0.2.
+
+- Calendar behind the calendar icon, with a full view of any day (also from Latest dive and History)
+- Month vs month card
+- History filters: tier, category, Polish answers, needs category check
+- Category check after pasting
+- "Not logged yet" reminder for today's dive
+- Phone layout and theme switch (auto, dark, light)
+- Game colours and day bearing
+- Depth landmarks
+- Richer latest dive card
+- More fun stats
+- Version number and changelog in the Backup tab
+
+## 1.0.1 (6 December 2026)
+
+- Latest dive card
+- First-run guide when there are no dives yet
+- Stats unlock as you add days
+- Rotating fun stats ("Show different stats")
+- Copy backup and restore from copied text
+
+## 1.0.0 (6 December 2026)
+
+- Paste the day's results, or log just the score
+- Dashboard: daily score trend with 7-day average, skill web, answer tiers, categories, sub-topics, question types, fun stats, questions that got away, average by weekday
+- History with search
+- Backup: export and import a file, CSV export of all answers

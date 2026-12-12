@@ -1,5 +1,5 @@
 const KEY='krillion-tracker-blank-v1';
-const CATS=["Geography","Brands & tech","Entertainment","Sports","Food & drink","Nature & science","Everyday & general"];
+const CATS=["Geography","Brands & tech","Entertainment","Sports","Food & drink","Nature & science","People & society","Everyday & general"];
 const BASE_DAY=90, BASE_DATE=Date.UTC(2026,9,13);
 const RULES=JSON.parse(document.getElementById('rules').textContent).map(([c,r])=>[c,new RegExp(r,'i')]);
 const LETTER=/letter|starts? with|starting with|ends? (?:in|with)|ending in|syllable|containing "|wordle|spell|in its name|one-word/i;
@@ -29,19 +29,46 @@ const r0=x=>Math.round(x);
 const dateOf=n=>new Date(BASE_DATE+(n-BASE_DAY)*864e5);
 const fmtDate=n=>dateOf(n).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const EVERYDAY=/\bsomething|\ba type of\b|\bjobs?\b|holiday|tradition|\btool|\bwords?\b|\bperson\b|\bsomeone|household|\bhome\b|container|\bwear|machine|vehicle|airline|airport|school|universit|college|government|parliament|relig|christian|islam|judaism|buddhis|\bgods?\b|mytholog|astrolog|military|soldier|empire|dynasty|colou?r|receipt|glue|\btape\b|medicine|\bpets?\b|\bhair|\bbed\b|\bdress|balloon|\bfeel|advertis|\bbill\b|offence|offense|\bpowder|\bstation|billionaire|agency|\bmajor\b|instagram|first names?|\bway to\b|\bweapons?\b|\bcar\b|driving|banknote|laundry|lens|suction|\bscoop|needle|\bmatch\b|\bgrip\b|legal|wordle|krillion|ending in/i;
-const guessCatInfo=q=>{for(const [c,r] of RULES) if(r.test(q)) return {cat:c,sure:true}; return {cat:"Everyday & general",sure:EVERYDAY.test(q)}};
+const ruleCat=q=>{for(const [c,r] of RULES) if(r.test(q)) return c; return null};
+const STOPW=new Set(['name','something','type','types','that','with','from','have','your','like','count','only','word','words','what','which','they','their','this','there','than','more','most','other','also','over','under','into','used','uses','does','dont','don’t','doesn','isn','aren','named','name’s','called','known','thing','things','someone','anything','each','every','least','some']);
+const qWords=q=>[...new Set((q.toLowerCase().match(/\p{L}{4,}/gu)||[]).filter(w=>!STOPW.has(w)))];
+// learns from saved days: same question -> same category; words from questions whose category you changed; answers you tagged Polish
+function learnIdx(){const q=new Map(),a=new Map(),w={},all={};
+  for(const d of sorted())for(const r of d.rounds||[]){if(r.chk)continue;q.set(r.q.trim().toLowerCase(),r.cat);
+    if(!r.un&&r.a)a.set(r.a.trim().toLowerCase(),!!r.pl);
+    const ws=qWords(r.q);ws.forEach(x=>{(all[x]=all[x]||{})[r.cat]=(all[x][r.cat]||0)+1});
+    const rc=ruleCat(r.q)||'Everyday & general';if(rc!==r.cat)ws.forEach(x=>{(w[x]=w[x]||{})[r.cat]=1})}
+  // a learned word only counts if most saved questions containing it share that category
+  for(const x in w)for(const c in w[x]){const tot=Object.values(all[x]).reduce((s,n)=>s+n,0);if(all[x][c]/tot<0.6)delete w[x][c]}
+  return {q,a,w}}
+const guessCatInfo=(q,L)=>{
+  if(L){const k=q.trim().toLowerCase();if(L.q.has(k))return {cat:L.q.get(k),sure:true};
+    const sc={};qWords(q).forEach(x=>{const m=L.w[x];if(m)for(const c in m)sc[c]=(sc[c]||0)+1});
+    const s=Object.entries(sc).filter(([c])=>CATS.includes(c)).sort((a,b)=>b[1]-a[1]);
+    if(s.length&&s[0][1]>=2&&(s.length<2||s[0][1]>s[1][1]))return {cat:s[0][0],sure:true};
+    const rc=ruleCat(q);if(rc)return {cat:rc,sure:true};
+    if(s.length&&(s.length<2||s[0][1]>s[1][1]))return {cat:s[0][0],sure:false};}
+  const rc=ruleCat(q);if(rc)return {cat:rc,sure:true};
+  return {cat:"Everyday & general",sure:EVERYDAY.test(q)}};
+const PL_WORD=/\bpol(and|ish|ska|ski|skie|sk[ai])\b/i, PL_MAYBE=/(sz|cz|rz|dz|wicz)|(ski|cki|ska|cka|owo|ice)\b/i, NOT_PL=/czech|czar/i;
+// migrate older saved data: v1 had no "People & society"
+const DATA_V=2;
+function migrate(d){if((+d.v||1)<2){const P=RULES.find(x=>x[0]==='People & society');if(P)d.days.forEach(x=>(x.rounds||[]).forEach(r=>{if(r.cat==='Everyday & general'&&P[1].test(r.q))r.cat='People & society'}))}d.v=DATA_V;return d}
 const guessCat=q=>guessCatInfo(q).cat;
-const APP_VERSION='1.1.0';
-const CHANGELOG=[['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full view for any day; month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; stats that unlock as you add days; rotating fun stats; copy and restore backup'],
- ['1.0.0','6 Dec 2026','First version: paste results, dashboard with skill web and score trend, history, backup']];
+const APP_VERSION='1.3.0';
+const CHANGELOG=[['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
+ ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
+ ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
+ ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
 function normDay(d){if(!d||typeof d.day!=='number'||!isFinite(d.day)||typeof d.total!=='number'||!isFinite(d.total))return null;
   const rounds=Array.isArray(d.rounds)?d.rounds.filter(r=>r&&typeof r==='object').map(r=>({q:String(r.q??''),a:String(r.a??''),p:[0,10,30,60,85,100].includes(+r.p)?+r.p:0,picks:Number.isFinite(r.picks)?r.picks:null,un:!!r.un,cat:CATS.includes(r.cat)?r.cat:guessCat(String(r.q??'')),pl:!!r.pl,...(r.chk?{chk:true}:{})})):[];
   return {day:Math.round(d.day),total:Math.max(0,Math.round(d.total)),pct:Number.isFinite(d.pct)?d.pct:null,rounds:rounds.length===7?rounds:[]}}
 
 let store=load();
-function seed(){return JSON.parse(document.getElementById('seed').textContent)}
-function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(Array.isArray(d.days)){d.days=d.days.map(normDay).filter(Boolean);const have=new Set(d.days.map(x=>x.day));seed().forEach(x=>{if(!have.has(x.day))d.days.push(x)});return d}}}catch(e){}return {v:1,days:seed()}}
+function seed(){return migrate({v:1,days:JSON.parse(document.getElementById('seed').textContent)}).days}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(Array.isArray(d.days)){d.days=d.days.map(normDay).filter(Boolean);if((+d.v||1)<DATA_V){migrate(d);d._mig=1}const have=new Set(d.days.map(x=>x.day));seed().forEach(x=>{if(!have.has(x.day))d.days.push(x)});return d}}}catch(e){}return {v:DATA_V,days:seed()}}
 let saveWarned=false;
+if(store._mig){delete store._mig;save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){if(!saveWarned){saveWarned=true;alertMsg('dataMsg','Could not save in this browser. Use Export backup to keep your data.',true)}}}
 function sorted(){return [...store.days].sort((a,b)=>a.day-b.day)}
 function alertMsg(id,t,bad){const el=$(id);el.textContent=t;el.className='msg '+(bad?'err':'ok')}
@@ -50,7 +77,7 @@ function alertMsg(id,t,bad){const el=$(id);el.textContent=t;el.className='msg '+
 function parseText(t){
   t=t.replace(/\r/g,'');
   const blocks=t.split(/(?=KRILLION\s*(?:⟲\s*)?(?:Day|Dive)\s*#\d+)/).filter(b=>/^(KRILLION)/.test(b.trim()));
-  const out=[],problems=[];
+  const out=[],problems=[],LX=learnIdx();
   for(const blk of blocks){
     const m=blk.match(/(?:Day|Dive)\s*#(\d+)/); if(!m) continue;
     const day=+m[1];
@@ -59,7 +86,7 @@ function parseText(t){
     const parts=blk.split('tap a round for every answer');
     const rounds=[];
     if(parts[1]){
-      const L=parts[1].split('\n').map(s=>s.trim().replace(/^[*\-•]\s+/,'')).filter(Boolean);
+      const L=parts[1].split('\n').map(s=>s.trim().replace(/^[*\-•]\s+/,'')).filter(s=>s&&s!=='+'); // phone copies add a '+' line after each round
       let i=0;
       while(i<L.length && rounds.length<7 && /^[1-7]$/.test(L[i])){
         const q=L[i+1], a=L[i+2]; let j=i+3, picks=null;
@@ -69,7 +96,8 @@ function parseText(t){
         if(q===undefined||a===undefined||isNaN(pts)) break;
         const un=/^".*"$/.test(a)||a==='—'||a==='-';
         const ans=a.replace(/^"(.*)"$/,'$1');
-        const gi=guessCatInfo(q);rounds.push({q,a:ans,p:[0,10,30,60,85,100].includes(pts)?pts:0,picks,un,cat:gi.cat,pl:PL_CHARS.test(ans),...(gi.sure?{}:{chk:true})});
+        const gi=guessCatInfo(q,LX),ak=ans.trim().toLowerCase(),known=LX.a.get(ak),pl=!un&&(known===true||(known!==false&&(PL_CHARS.test(ans)||PL_WORD.test(ans)||PL_WORD.test(q))));
+        rounds.push({q,a:ans,p:[0,10,30,60,85,100].includes(pts)?pts:0,picks,un,cat:gi.cat,pl,...(gi.sure?{}:{chk:true}),...(!pl&&!un&&known===undefined&&PL_MAYBE.test(ans)&&!NOT_PL.test(ans)?{plq:true}:{})});
         i=j+1;
       }
     }
@@ -96,7 +124,7 @@ function css(v){return getComputedStyle(document.documentElement).getPropertyVal
 const GATE={trend:3,avg7:7,dist:1,radar:5,cat:5,sw:10,sub:10,halves:14,week:21,pct:3};
 function lockHtml(have,need,what){const left=need-have;return `<div class="lock"><b>Unlocks at ${need} days</b><br>${esc(what)} needs ${left} more day${left>1?'s':''} of answers.<div class="bar"><i style="width:${Math.min(100,r0(have/need*100))}%"></i></div></div>`}
 function gate(id,have,need,what){const el=$(id),ok=have>=need;el.querySelector('.gbody').classList.toggle('hidden',!ok);const l=el.querySelector('.glock');l.innerHTML=ok?'':lockHtml(have,need,what);return ok}
-let rotateSeed=0;
+let funNext=false;
 const P3=Math.floor(Date.now()/864e5/3)+1;
 const LANDMARKS=[{n:'the Statue of Liberty',m:93},{n:'the Eiffel Tower',m:330},{n:'the Burj Khalifa',m:828},{n:'Lake Baikal’s depth',m:1642},{n:'Mount Everest',m:8849},{n:'the Mariana Trench',m:10994},{n:'a marathon',m:42195},{n:'the edge of space (Kármán line)',m:100000},{n:'the ISS orbit',m:408000},{n:'the English Channel, end to end',m:560000},{n:'the length of Italy',m:1185000},{n:'the length of the Danube',m:2850000},{n:'the Mediterranean, west to east',m:3860000},{n:'the way to Earth’s core',m:6371000},{n:'a trip straight through the Earth',m:12742000},{n:'the Great Wall of China',m:21196000},{n:'the Equator',m:40075000},{n:'the distance to the Moon',m:384400000}];
 function seededShuffle(a,seed){a=[...a];let s=seed>>>0||1;for(let i=a.length-1;i>0;i--){s=(s*1103515245+12345)>>>0;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -147,7 +175,7 @@ function renderDash(){
   if(empty){$('hdr').textContent='';Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k]});return}
   const N=days.length, F=full.length;
   $('hdr').textContent=`${N} day${N>1?'s':''} · #${days[0].day}–#${days.at(-1).day}`;
-  renderReminder(days); renderMonth(days);
+  renderReminder(days); renderBkReminder(days); renderMonth(days);
   const grid=css('--line'), sub=css('--sub'), acc=css('--acc'), acc2=css('--acc2');
   const avgAll=mean(R.map(r=>r.p));
   const stat=(name,arr)=>({c:name,n:arr.length,avg:mean(arr.map(r=>r.p)),hi:arr.filter(r=>r.p>=85).length,lo:arr.filter(r=>r.p<=10).length,z:arr.filter(r=>r.p===0).length});
@@ -211,12 +239,36 @@ function renderDash(){
       scales:{x:{ticks:{color:sub,maxTicksLimit:14},grid:{display:false}},y:{min:0,max:700,ticks:{color:sub,stepSize:100},grid:{color:grid}}}}});
   } else kill('cTrend');
 
+  // percentile per dive
+  const pd=days.filter(d=>d.pct!=null);
+  if(gate('gPct',pd.length,GATE.pct,'The percentile chart')){
+    const pv=pd.map(d=>d.pct);
+    const ds=[{label:'Better than',data:pv,borderColor:acc,backgroundColor:acc,borderWidth:1.5,pointRadius:pd.length>60?1.5:2.5,tension:0}];
+    if(pd.length>=7) ds.push({label:'7-dive average',data:pv.map((_,i)=>r0(mean(pv.slice(Math.max(0,i-6),i+1)))),borderColor:acc2,borderWidth:2.5,pointRadius:0,borderDash:[6,4],tension:.3});
+    chart('cPct',{type:'line',data:{labels:pd.map(d=>'#'+d.day),datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:ds.length>1,labels:{color:sub}},tooltip:{callbacks:{title:it=>{const d=pd[it[0].dataIndex];return `Day #${d.day} · ${fmtDate(d.day)}`},label:c=>`${c.dataset.label}: ${c.raw}% of players`}}},
+      scales:{x:{ticks:{color:sub,maxTicksLimit:10},grid:{display:false}},y:{min:0,max:100,ticks:{color:sub,stepSize:20,callback:v=>v+'%'},grid:{color:grid}}}}});
+  } else kill('cPct');
+  renderRecap(days); renderRecords(days,full,best,bestDays,pcts);
+
   // categories
   const byCat=CATS.map(c=>stat(c,R.filter(r=>r.cat===c)));
   if(gate('gRadar',F,GATE.radar,'The skill web')){
-    chart('cRadar',{type:'radar',data:{labels:byCat.map(x=>[x.c,x.n>=MINC?`${r0(x.avg)} avg`:'too few yet']),datasets:[{label:'Avg points',data:byCat.map(x=>x.n>=MINC?r0(x.avg):null),spanGaps:true,borderColor:acc,backgroundColor:acc+'26',borderWidth:2,pointBackgroundColor:acc,pointRadius:3}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:it=>byCat[it[0].dataIndex].c,label:c=>`${c.raw} avg points · ${byCat[c.dataIndex].n} answers`}}},
-        scales:{r:{min:0,max:70,ticks:{display:false,stepSize:10},grid:{color:grid},angleLines:{color:grid},pointLabels:{color:sub,font:{size:12}}}}}});
+    const lastD=days.at(-1).day, rr30=R.filter(r=>r.day>lastD-30), by30=CATS.map(c=>stat(c,rr30.filter(r=>r.cat===c)));
+    const show30=F>=10&&rr30.length<R.length&&by30.filter(x=>x.n>=3).length>=3;
+    const ds=[{label:'All time',data:byCat.map(x=>x.n>=MINC?r0(x.avg):null),spanGaps:true,borderColor:acc,backgroundColor:acc+'26',borderWidth:2,pointBackgroundColor:acc,pointRadius:3,pointHitRadius:12}];
+    if(show30)ds.push({label:'Last 30 days',data:by30.map(x=>x.n>=3?r0(x.avg):null),spanGaps:true,borderColor:acc2,backgroundColor:'transparent',borderDash:[5,4],borderWidth:2,pointBackgroundColor:acc2,pointRadius:3,pointHitRadius:12});
+    const lab=x=>[x.c,x.n>=MINC?`${r0(x.avg)} avg`:'too few yet'];
+    const TICKS=[10,30,60,85,100], top=Math.max(60,...byCat.filter(x=>x.n>=MINC).map(x=>x.avg),...(show30?by30.filter(x=>x.n>=3).map(x=>x.avg):[]));
+    const rmax=TICKS.find(v=>v>=top)||100;
+    chart('cRadar',{type:'radar',data:{labels:byCat.map(lab),datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
+        onClick:(e,els)=>{if(!els.length)return;const c=CATS[els[0].index];$('fCat').value=c;showView('hist');renderHist()},
+        onHover:(e,els)=>{e.native&&e.native.target&&(e.native.target.style.cursor=els.length?'pointer':'default')},
+        plugins:{legend:{display:show30,labels:{color:sub,boxWidth:14}},tooltip:{callbacks:{title:it=>byCat[it[0].dataIndex].c,
+          label:c=>{const x=(c.datasetIndex?by30:byCat)[c.dataIndex];return `${c.dataset.label}: ${c.raw} avg · ${x.n} answers`},footer:()=>'Tap to see these answers'}}},
+        scales:{r:{min:0,max:rmax,afterBuildTicks:s=>{s.ticks=TICKS.filter(v=>v<=rmax).map(v=>({value:v}))},
+          ticks:{display:true,backdropColor:'transparent',color:sub,font:{size:10},callback:v=>`${v} ${TIER[v]||''}`},grid:{color:grid},angleLines:{color:grid},pointLabels:{color:sub,font:{size:12}}}}}});
   } else kill('cRadar');
   if(gate('gCat',F,GATE.cat,'The category table'))
     $('catTable').innerHTML=`<table><tr><th>Category</th><th class="n">Answers</th><th class="n">Avg</th><th class="n">85+</th><th class="n">10 or less</th><th class="n">Misses</th></tr>`+
@@ -266,56 +318,165 @@ function renderDash(){
 
   // fun stats: a pool, each with its own requirement; a rotating subset is shown
   const fun=[], locked=[];
-  const add=(ok,need,fn)=>{if(ok){const t=fn();if(t)fun.push(t)}else if(need&&need>F)locked.push(need)};
-  const worst=Math.min(...tot), worstDays=days.filter(d=>d.total===worst).map(d=>'#'+d.day);
-  add(N>=2,2,()=>`Best day: ${best} (${bestDays.join(', ')}). Worst day: ${worst} (${worstDays.join(', ')}).`);
-  add(F>=1,1,()=>`Your catch so far: ${[100,85,60,30,10,0].map(t=>`${R.filter(r=>r.p===t).length}× ${TIER[t]}`).join(', ')}.`);
-  add(F>=2,2,()=>{const t=full.map(d=>({d,c:d.rounds.filter(r=>r.p>=85).length})).sort((a,b)=>b.c-a.c)[0];return t.c?`Most deep cuts or better in one day: ${t.c}, on #${t.d.day} (${fmtDate(t.d.day)}).`:''});
-  add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.every(r=>r.p>=60)).map(d=>'#'+d.day);return `Clean sheets (every round 60+): ${c.length}${c.length?` (${c.slice(-6).join(', ')})`:''}.`});
-  add(F>=5,5,()=>`Days with no round at 10 or below: ${full.filter(d=>d.rounds.every(r=>r.p>10)).length} of ${F}.`);
-  add(F>=3,3,()=>`Longest streak of rounds at 60+ in a row: ${longest(R.map(r=>r.p),x=>x>=60)} (across days).`);
-  add(F>=3,3,()=>`Longest run of rounds without a miss: ${longest(R.map(r=>r.p),x=>x>0)}.`);
-  add(N>=7,7,()=>`Your days by bearing: ${[...BEAR].reverse().map(b=>`${tot.filter(x=>x>=b.lo&&x<=b.hi).length} ${b.n}`).join(', ')}.`);
-  add(N>=7,7,()=>{const l=longest(tot,x=>x>=251);return l>=2?`Longest run of Rare-or-deeper days (251+): ${l}.`:''});
-  add(F>=3,3,()=>{const c={};R.forEach(r=>c[r.p]=(c[r.p]||0)+1);const t=+Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return `Your most common catch: ${TIER[t]} (${t} pts), ${pc(c[t],R.length)} of your answers.`});
+  // each stat: id, group (sets mix groups), unlock check, days needed, text builder, fresh (about the latest dive)
+  const add=(id,g,ok,need,fn,fresh)=>{if(ok){let t='';try{t=fn()}catch(e){t=''}if(t)fun.push({id,g,t,fresh:!!fresh})}else if(need&&need>F)locked.push(need)};
+  const upDown=(x,unit)=>{x=r0(x);return x>0?`${x}${unit} above`:x<0?`${-x}${unit} below`:'level with'};
+  const mKey=n=>{const d=dateOf(n);return d.getUTCFullYear()*12+d.getUTCMonth()};
+  const mName=n=>dateOf(n).toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'});
+  const last=days.at(-1), curM=mKey(last.day), mDays=days.filter(d=>mKey(d.day)===curM), mR=allRounds(mDays.filter(d=>d.rounds&&d.rounds.length===7));
+  const sum=tot.reduce((a,b)=>a+b,0);
+  const fk=x=>x>=1000?`${(x/1000).toLocaleString('en',{maximumFractionDigits:x>=1e5?0:1})} km`:`${r0(x)} m`;
+  const lmText=m=>{const ref=[...LANDMARKS].reverse().find(l=>m>=l.m)||LANDMARKS[0];const times=m/ref.m, tt=times>=10?r0(times):times.toLocaleString('en',{maximumFractionDigits:1});
+    return m<ref.m?`${pc(m,ref.m)} of ${ref.n}`:times<1.15?`just past ${ref.n}`:`${tt}× ${ref.n}`};
+  const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+  const WD=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
+
+  // your journey
+  add('since','journey',N>=1,1,()=>`You've been diving since #${days[0].day} (${fmtDate(days[0].day)}): ${N} dive${N>1?'s':''} logged, ${sum.toLocaleString('en')} points in total.`);
+  add('milestone','journey',N>=10,10,()=>{const ms=[10,25,50,75,100,150,200,250,300,365,400,500,750,1000],m=ms.filter(x=>x<=N).at(-1),nx=ms.find(x=>x>N),d=days[m-1];
+    return `Your ${ordinal(m)} logged dive was #${d.day} (${fmtDate(d.day)}), and you scored ${d.total} on it.${nx?` Dive number ${nx} is ${nx-N} away.`:''}`},N===10||N===25||N===50||N%50===0);
+  add('pb','journey',N>=3,3,()=>{let mx=tot[0],c=0,li=0;for(let i=1;i<N;i++)if(tot[i]>mx){mx=tot[i];c++;li=i}
+    if(!c)return '';return `You've set a new personal best ${c} time${c>1?'s':''}. The latest: ${tot[li]} on #${days[li].day}, ${tot[li]>=700?'a perfect 700':`${700-tot[li]} short of the 700 maximum`}.`},(()=>{let mx=-1,li=-1;tot.forEach((t,i)=>{if(t>mx){mx=t;li=i}});return li===N-1&&N>1})());
+  add('typical','journey',F>=3,3,()=>{const a=avgAll,T=[0,10,30,60,85,100];if(T.includes(r0(a)))return `Your average answer is worth exactly ${r0(a)} points: a ${TIER[r0(a)]}.`;
+    const lo=[...T].reverse().find(t=>t<=a),hi=T.find(t=>t>a);return `Your average answer is worth ${r0(a)} points, between ${TIER[lo]} (${lo}) and ${TIER[hi]} (${hi}).`});
+  add('bestworst','journey',N>=2,2,()=>{const worst=Math.min(...tot), worstDays=days.filter(d=>d.total===worst).map(d=>'#'+d.day);return best>worst?`Best day: ${best} (${bestDays.slice(-4).join(', ')}). Worst day: ${worst} (${worstDays.slice(-4).join(', ')}).`:''});
+  add('bearing','journey',N>=7,7,()=>`Your days by bearing: ${[...BEAR].reverse().map(b=>[tot.filter(x=>x>=b.lo&&x<=b.hi).length,b.n]).filter(([n])=>n>0).map(([n,b])=>`${n} ${b}`).join(', ')}.`);
+
+  // form and streaks
+  add('form','form',N>=10,10,()=>{const a=mean(tot.slice(-5)),u=mean(tot.slice(0,-5)),d=a-u;
+    return Math.abs(d)<5?`Last 5 dives: ${r0(a)} average, right in line with your usual ${r0(u)}.`:`Last 5 dives: ${r0(a)} average, ${upDown(d,'')} your usual ${r0(u)}.`},true);
+  add('run251','form',N>=7,7,()=>{const l=longest(tot,x=>x>=251);let c=0;for(let i=N-1;i>=0&&tot[i]>=251;i--)c++;
+    if(c>=2)return c>=l?`You're on a ${c}-dive run of Rare-or-deeper scores (251+), your longest yet.`:`You're on a ${c}-dive run of Rare-or-deeper scores (251+). Your longest is ${l}.`;
+    return l>=2?`Longest run of Rare-or-deeper days (251+): ${l}.`:''},(()=>N>=2&&tot[N-1]>=251&&tot[N-2]>=251)());
+  add('stretch','streak',N>=5,5,()=>{const bw=w=>{let b=-1,bi=0;for(let i=w-1;i<N;i++){const a=mean(tot.slice(i-w+1,i+1));if(a>b){b=a;bi=i}}return `${r0(b)} (#${days[bi-w+1].day}–#${days[bi].day})`};
+    return `Best stretches: 3 dives in a row averaged ${bw(3)}${N>=10?`; 7 in a row averaged ${bw(7)}`:''}.`});
+  add('beat','form',N>=7,7,()=>{const m=mean(tot),c=tot.filter(x=>x>m).length;return c?`You beat your own average (${r0(m)}) on ${pc(c,N)} of your dives.`:''});
+  add('selfpct','form',N>=10,10,()=>{const t=last.total,o=tot.slice(0,-1),b=o.filter(x=>x<t).length;
+    return b===o.length?`Your latest dive (#${last.day}, ${t}) is your best yet.`:`Your latest dive (#${last.day}, ${t}) beats ${pc(b,o.length)} of your other dives.`},true);
+  add('repeat','streak',N>=10,10,()=>{const c={};tot.forEach(x=>c[x]=(c[x]||0)+1);const s=Object.entries(c).filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];return s?`You've scored exactly ${s[0]} ${s[1]} times.`:''});
+  add('clean','streak',F>=5,5,()=>{const c=full.filter(d=>d.rounds.every(r=>r.p>=60)).map(d=>'#'+d.day);return c.length?`Clean sheets (every round 60+): ${c.length} (${c.slice(-6).join(', ')}).`:''});
+  add('r60','streak',F>=3,3,()=>{const l=longest(R.map(r=>r.p),x=>x>=60);return l>=2?`Longest streak of rounds at 60+ in a row: ${l} (across days).`:''});
+  add('nomiss','streak',F>=3,3,()=>{const l=longest(R.map(r=>r.p),x=>x>0);return l>=2?`Longest run of rounds without a miss: ${l}.`:''});
   const az=[];R.forEach((r,i)=>{if(r.p===0&&R[i+1]&&R[i+1].rnd!==1)az.push(R[i+1].p)});
-  add(F>=14&&az.length>=8,14,()=>`Tilt check: the round right after a miss averages ${r0(mean(az))}, against ${r0(avgAll)} overall (${az.length} cases).`);
-  add(F>=1,1,()=>{const h=R.filter(r=>r.p>=100);return h.length?`One in a krillion answers: ${h.map(r=>`${esc(r.a)} (#${r.day})`).join(', ')}.`:''});
-  add(F>=3,3,()=>{const rep={};R.filter(r=>!r.un).forEach(r=>{const k3=r.a.toLowerCase();(rep[k3]=rep[k3]||[]).push(r)});const a=Object.values(rep).filter(x=>x.length>1).sort((x,y)=>y.length-x.length);
-    if(!a.length)return '';const pick=a.length>4?seededShuffle(a,P3).slice(0,4).sort((x,y)=>y.length-x.length):a;return `Answers you've reused: ${a.length} different ones. For example ${pick.map(x=>`${esc(x[0].a)} ×${x.length} (${x.map(r=>r.p).join('/')})`).join(', ')}.`});
-  add(F>=14,14,()=>{const h=Math.floor(F/2),a=allRounds(full.slice(0,h)),b=allRounds(full.slice(h));const ra=x=>pc(x.filter(r=>r.p>=85).length,x.length);return `Deep-cut rate (85+): ${ra(a)} of answers in your first ${h} days, ${ra(b)} in the last ${F-h}.`});
-  add(F>=20,20,()=>{const h=Math.floor(F/2),a=allRounds(full.slice(0,h)),b=allRounds(full.slice(h));
+  add('tilt','streak',F>=14&&az.length>=8,14,()=>`Tilt check: the round right after a miss averages ${r0(mean(az))}, against ${r0(avgAll)} overall (${az.length} cases).`);
+  add('swing','streak',N>=7,7,()=>{const sw=[];for(let i=1;i<N;i++)if(days[i].day-days[i-1].day===1)sw.push(Math.abs(tot[i]-tot[i-1]));return sw.length>=5?`Your score swings ${r0(mean(sw))} points from one day to the next on average; biggest jump ${Math.max(...sw)}.`:''});
+  add('climb','streak',N>=7,7,()=>{let b=0,c=0;for(let i=1;i<N;i++){c=tot[i]>tot[i-1]?c+1:0;b=Math.max(b,c)}return b>=2?`Longest climb: ${b} days in a row each beating the one before.`:''});
+  add('bounce','streak',N>=14,14,()=>{const bad=mean(tot)-60,nx=[];for(let i=0;i<N-1;i++)if(tot[i]<bad&&days[i+1].day===days[i].day+1)nx.push(tot[i+1]);return nx.length>=4?`Bounce-back: after one of your weaker days (under ${r0(bad)}), the next day averages ${r0(mean(nx))} (${nx.length} times).`:''});
+  // since you last checked: compares with what the app saw before your latest dives (kept in this browser)
+  add('lastcheck','form',N>=5,5,()=>{const SK=KEY+'-snap',today=todayNum();let st={};try{st=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
+    const cats={};CATS.forEach(c=>{const a=R.filter(r=>r.cat===c);if(a.length>=5)cats[c]=mean(a.map(r=>r.p))});
+    const now={s:today,n:N,avg:mean(tot),cats};
+    if(!st.cur)st.cur=now;else if(st.cur.n!==N){if(st.cur.s!==today||!st.prev)st.prev=st.cur;st.cur=now}
+    try{localStorage.setItem(SK,JSON.stringify(st))}catch(e){}
+    const p=st.prev;if(!p||p.n>=N||!Number.isFinite(p.avg))return '';
+    const d=now.avg-p.avg;let s=`Since you last checked (${fmtDate(p.s)}): your average is ${Math.abs(d)<0.5?`unchanged at ${r0(now.avg)}`:`${d>0?'up':'down'} ${r0(Math.abs(d))} to ${r0(now.avg)}`}.`;
+    const ch=Object.keys(cats).filter(c=>p.cats&&p.cats[c]!=null).map(c=>({c,d:cats[c]-p.cats[c]})).sort((a,b)=>b.d-a.d);
+    if(ch.length&&r0(ch[0].d)>=1)s+=` Biggest gain: ${esc(ch[0].c)} (${deltaTxt(ch[0].d)} per answer).`;
+    if(ch.length>1&&r0(ch.at(-1).d)<=-1)s+=` Biggest drop: ${esc(ch.at(-1).c)} (${deltaTxt(ch.at(-1).d)}).`;
+    return s},true);
+
+  // calendar
+  const wdOf=d=>dateOf(d.day).getUTCDay();
+  add('weekend','cal',N>=10,10,()=>{const we=days.filter(d=>[0,6].includes(wdOf(d))).map(d=>d.total),wk=days.filter(d=>![0,6].includes(wdOf(d))).map(d=>d.total);
+    return we.length>=3&&wk.length>=3?`Weekends average ${r0(mean(we))}, weekdays ${r0(mean(wk))}.`:''});
+  add('weekday','cal',N>=14,14,()=>{const v=[0,1,2,3,4,5,6].map(i=>{const a=days.filter(d=>wdOf(d)===i).map(d=>d.total);return {i,n:a.length,v:mean(a)}}).filter(x=>x.n>=2).sort((a,b)=>b.v-a.v);
+    return v.length>=4&&r0(v[0].v)>r0(v.at(-1).v)?`${WD[v[0].i]} are your best day (${r0(v[0].v)} average), ${WD[v.at(-1).i]} your toughest (${r0(v.at(-1).v)}).`:''});
+  add('month','cal',N>=10,10,()=>{const g={};days.forEach(d=>(g[mKey(d.day)]=g[mKey(d.day)]||[]).push(d));
+    const ms=Object.entries(g).filter(([,a])=>a.length>=5).map(([k,a])=>({k:+k,n:mName(a[0].day),v:mean(a.map(d=>d.total))}));if(ms.length<2)return '';
+    const s=[...ms].sort((a,b)=>b.v-a.v),b=s[0],w=s.at(-1),c=ms.find(m=>m.k===curM);
+    if(c&&c===b)return `${c.n} is your best month yet: ${r0(c.v)} average (next best: ${s[1].n}, ${r0(s[1].v)}).`;
+    if(c&&c===w)return `${c.n} is your toughest month so far: ${r0(c.v)} average. Your best is ${b.n} (${r0(b.v)}).`;
+    return `Your best month so far: ${b.n}, ${r0(b.v)} average${c?`. This month: ${r0(c.v)}`:''}.`});
+  add('thisweek','cal',N>=3,3,()=>{const ws=last.day-((wdOf(last)+6)%7);if(last.day<todayNum()-6)return '';const a=days.filter(d=>d.day>=ws).map(d=>d.total),b=days.filter(d=>d.day>=ws-7&&d.day<ws).map(d=>d.total);
+    if(!a.length||b.length<2)return '';const d=mean(a)-mean(b);return `This week so far: ${r0(mean(a))} average, ${Math.abs(d)<1?'level with':upDown(d,'')} last week (${r0(mean(b))}).`},true);
+  add('monthago','cal',N>=10,10,()=>{const dt=dateOf(last.day),pv=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()-1,dt.getUTCDate()),n=last.day-Math.round((dt-pv)/864e5),o=days.find(d=>d.day===n);
+    if(!o)return '';const d=last.total-o.total;return `A month ago, on #${o.day}, you scored ${o.total}. Latest: ${last.total} (${d===0?'the same':d>0?`${d} higher`:`${-d} lower`}).`},true);
+
+  // tiers
+  add('catch','tier',F>=1,1,()=>`Your catch so far: ${[100,85,60,30,10,0].filter(t=>R.some(r=>r.p===t)).map(t=>`${R.filter(r=>r.p===t).length}× ${TIER[t]}`).join(', ')}.`);
+  add('deepday','tier',F>=2,2,()=>{const t=full.map(d=>({d,c:d.rounds.filter(r=>r.p>=85).length})).sort((a,b)=>b.c-a.c)[0];return t.c?`Most deep cuts or better in one day: ${t.c}, on #${t.d.day} (${fmtDate(t.d.day)}).`:''});
+  add('no10','tier',F>=5,5,()=>{const c=full.filter(d=>d.rounds.every(r=>r.p>10)).length;return c?`Days with no round at 10 or below: ${c} of ${F}.`:''});
+  add('common','tier',F>=3,3,()=>{const c={};R.forEach(r=>c[r.p]=(c[r.p]||0)+1);const t=+Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return `Your most common catch: ${TIER[t]} (${t} pts), ${pc(c[t],R.length)} of your answers.`});
+  add('krillion','tier',F>=1,1,()=>{const h=R.filter(r=>r.p>=100);if(!h.length)return '';
+    if(h.length===1)return `Your first one in a krillion: “${esc(h[0].a)}” on #${h[0].day}.`;
+    if(h.length<=4)return `One in a krillion answers: ${h.map(r=>`${esc(r.a)} (#${r.day})`).join(', ')}.`;
+    return `${h.length} one in a krillion answers so far. The first: “${esc(h[0].a)}” (#${h[0].day}); the latest: “${esc(h.at(-1).a)}” (#${h.at(-1).day}).`});
+  add('trend','tier',F>=14,14,()=>{const g={};R.forEach(r=>(g[mKey(r.day)]=g[mKey(r.day)]||[]).push(r));
+    let ks=Object.keys(g).map(Number).filter(k=>g[k].length>=21).sort((a,b)=>a-b),A,B,la,lb;
+    if(ks.length>=2){A=g[ks[0]];B=g[ks.at(-1)];la='in '+mName(A[0].day);lb='in '+mName(B[0].day)}
+    else{const h=Math.floor(F/2);A=allRounds(full.slice(0,h));B=allRounds(full.slice(h));la=`in your first ${h} days`;lb=`in the last ${F-h}`}
+    const ra=(x,t)=>x.filter(r=>r.p>=t).length/x.length*100, mv=(a,b)=>r0(b)>r0(a)?'went up':r0(b)<r0(a)?'went down':'held';
+    const a6=ra(A,60),b6=ra(B,60),a8=ra(A,85),b8=ra(B,85);
+    return `Rare-or-better answers (60+) ${mv(a6,b6)}: ${r0(a6)}% ${la}, ${r0(b6)}% ${lb}. Deep cuts (85+) ${mv(a8,b8)}: ${r0(a8)}% to ${r0(b8)}%.`});
+  add('deepshare','tier',F>=5,5,()=>{const c=full.filter(d=>d.rounds.some(r=>r.p>=85)).length;return c?`You landed at least one deep cut on ${c} of ${F} days (${pc(c,F)}).`:''});
+  add('deepfrom','tier',F>=5,5,()=>{const d=R.filter(r=>r.p>=85);if(d.length<5)return '';const c={};d.forEach(r=>c[r.cat]=(c[r.cat]||0)+1);const s=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+    if(s.length>1&&s[0][1]===s[1][1])return '';return `Your deep cuts come most often from ${esc(s[0][0])} (${s[0][1]} of ${d.length}).`});
+
+  // categories
+  add('catmonth','cat',mR.length>=21,null,()=>{const by=CATS.map(c=>stat(c,mR.filter(r=>r.cat===c))).filter(x=>x.n>=3).sort((a,b)=>b.avg-a.avg);
+    if(by.length<2||r0(by[0].avg)===r0(by.at(-1).avg))return '';return `${mName(last.day)}'s best category so far: ${esc(by[0].c)} (${r0(by[0].avg)} avg). Toughest: ${esc(by.at(-1).c)} (${r0(by.at(-1).avg)}).`});
+  add('steady','cat',F>=10,10,()=>{const by=CATS.map(c=>{const a=R.filter(r=>r.cat===c).map(r=>r.p);return {c,n:a.length,s:sd(a),avg:mean(a),lo:Math.min(...a),hi:Math.max(...a)}}).filter(x=>x.n>=8).sort((a,b)=>a.s-b.s);
+    if(by.length<2)return '';const a=by[0],b=by.at(-1);return `Steadiest category: ${esc(a.c)}, where answers stay closest to the ${r0(a.avg)} average. Boom or bust: ${esc(b.c)}, anywhere from ${b.lo} to ${b.hi}.`});
+  add('asks','cat',F>=5,5,()=>{const s=CATS.map(c=>[c,R.filter(r=>r.cat===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+    return s.length>=2&&s[0][1]>s.at(-1)[1]?`Krillion has asked you ${s[0][1]} ${esc(s[0][0])} questions so far, the most of any category. Fewest: ${esc(s.at(-1)[0])} (${s.at(-1)[1]}).`:''});
+  add('no100','cat',F>=10,10,()=>{const c=CATS.map(c=>{const a=R.filter(r=>r.cat===c);return {c,n:a.length,mx:a.length?Math.max(...a.map(r=>r.p)):0}}).filter(x=>x.n>=8&&x.mx<100&&x.mx>0);
+    if(!c.length)return '';const x=seededShuffle(c,P3)[0];return `No one in a krillion in ${esc(x.c)} yet. Your best there is ${x.mx} (${TIER[x.mx]}).`});
+  add('improved','cat',F>=20,20,()=>{const h=Math.floor(F/2),a=allRounds(full.slice(0,h)),b=allRounds(full.slice(h));
     const ch=CATS.map(c=>{const x=a.filter(r=>r.cat===c),y=b.filter(r=>r.cat===c);return {c,ok:x.length>=6&&y.length>=6,d:mean(y.map(r=>r.p))-mean(x.map(r=>r.p))}}).filter(x=>x.ok).sort((p,q)=>q.d-p.d);
-    return ch.length>=2&&ch[0].d>0?`Most improved category: ${esc(ch[0].c)} (${deltaTxt(ch[0].d)} pts per answer, first half to second)${ch.at(-1).d<0?`. Biggest drop: ${esc(ch.at(-1).c)} (${deltaTxt(ch.at(-1).d)})`:''}.`:''});
-  add(F>=21,21,()=>{const rr=allRounds(full.slice(-14));const by=CATS.map(c=>stat(c,rr.filter(r=>r.cat===c)));return `Last 14 days: best category ${esc(bestOf(by).c)} (${r0(bestOf(by).avg)}), weakest ${esc(worstOf(by).c)} (${r0(worstOf(by).avg)}).`});
-  add(R.filter(r=>r.pl).length>=8&&R.filter(r=>!r.pl).length>=8,null,()=>`Polish answers average ${r0(mean(R.filter(r=>r.pl).map(r=>r.p)))}, against ${r0(mean(R.filter(r=>!r.pl).map(r=>r.p)))} for the rest.`);
+    if(ch.length<2)return '';const up=r0(ch[0].d)>0?ch[0]:null,dn=r0(ch.at(-1).d)<0?ch.at(-1):null;
+    if(up)return `Most improved category: ${esc(up.c)} (${deltaTxt(up.d)} pts per answer, first half to second)${dn?`. Biggest drop: ${esc(dn.c)} (${deltaTxt(dn.d)})`:''}.`;
+    return dn?`Biggest drop from your first half to your second: ${esc(dn.c)} (${deltaTxt(dn.d)} pts per answer).`:''});
+  add('nevermiss','cat',F>=10,10,()=>{const ok=CATS.map(c=>stat(c,R.filter(r=>r.cat===c))).filter(x=>x.n>=8&&x.z===0).sort((a,b)=>b.n-a.n);return ok.length?`Never missed: ${ok.map(x=>`${esc(x.c)} (${x.n} questions)`).join(', ')}. Every one got at least 10.`:''});
 
-  // more unique stats
-  add(N>=1,1,()=>{const m=tot.reduce((a,b)=>a+b,0)*10, per=mean(tot)*10;
-    const fk=x=>x>=1000?`${(x/1000).toLocaleString('en',{maximumFractionDigits:x>=1e5?0:1})} km`:`${r0(x)} m`;
-    const ref=[...LANDMARKS].reverse().find(l=>m>=l.m)||LANDMARKS[0], next=LANDMARKS.find(l=>l.m>m);
-    const times=m/ref.m, tt=times>=10?r0(times):times.toLocaleString('en',{maximumFractionDigits:1});
-    let s=`Total depth dived: ${fk(m)}, ${m<ref.m?`${pc(m,ref.m)} of ${ref.n}`:times<1.15?`just past ${ref.n}`:`${tt}× ${ref.n}`}.`;
-    if(next){const d=Math.ceil((next.m-m)/per);s+=` Next landmark: ${next.n} (${fk(next.m)}), about ${d.toLocaleString('en')} more dive${d>1?'s':''} at your average.`}
+  // questions and answers
+  add('rematch','q',F>=3,3,()=>{const g={};R.forEach(r=>{const k=r.q.trim().toLowerCase();(g[k]=g[k]||[]).push(r)});const a=Object.values(g).filter(x=>x.length>1);if(!a.length)return '';
+    const x=seededShuffle(a,P3)[0],f=x[0].p,l=x.at(-1).p;return `Rematch: you've had “${esc(x[0].q)}” ${x.length} times. ${f} the first time, ${l} the latest${l>f?', an upgrade':l<f?', a step down':''}.`});
+  add('fmtmonth','q',mR.length>=21,null,()=>{const fm=[['questions with an example (“like X”)',r=>/\(like |like the |like an? /i.test(r.q)],['letter and word rules',r=>LETTER.test(r.q)],['questions with a number threshold',r=>/\d/.test(r.q)]]
+      .map(([n,f])=>({n,a:mR.filter(f)})).filter(x=>x.a.length>=4).map(x=>({n:x.n,v:mean(x.a.map(r=>r.p))})).sort((a,b)=>b.v-a.v);
+    return fm.length>=2&&r0(fm[0].v)>r0(fm.at(-1).v)?`This month you score best on ${fm[0].n} (${r0(fm[0].v)} avg) and lowest on ${fm.at(-1).n} (${r0(fm.at(-1).v)}).`:''});
+  add('reused','ans',F>=3,3,()=>{const rep={};R.filter(r=>!r.un).forEach(r=>{const k3=r.a.toLowerCase();(rep[k3]=rep[k3]||[]).push(r)});const a=Object.values(rep).filter(x=>x.length>1).sort((x,y)=>y.length-x.length);
+    if(!a.length)return '';const pick=a.length>4?seededShuffle(a,P3).slice(0,4).sort((x,y)=>y.length-x.length):a;return `Answers you've reused: ${a.length} different ones. For example ${pick.map(x=>`${esc(x[0].a)} ×${x.length} (${x.map(r=>r.p).join('/')})`).join(', ')}.`});
+  add('archive','ans',F>=5,5,()=>{const d=R.filter(r=>r.p>=85);if(d.length<3)return '';const g=seededShuffle(d,P3)[0];return `From your archive: “${esc(g.a)}” for “${esc(g.q)}”, ${g.p} points on #${g.day}. One of your ${d.length} deep cuts so far.`});
+  add('letters','ans',F>=10,10,()=>{const c={};R.filter(r=>!r.un).forEach(r=>{const l=r.a.trim()[0];if(l&&/\p{L}/u.test(l)){const k=l.toUpperCase();c[k]=(c[k]||0)+1}});const s=Object.entries(c).sort((a,b)=>b[1]-a[1]);return s.length>=2?`Your answers most often start with “${esc(s[0][0])}” (${s[0][1]} times), then “${esc(s[1][0])}”.`:''});
+
+  // Polish
+  add('plavg','pl',R.filter(r=>r.pl).length>=8&&R.filter(r=>!r.pl).length>=8,null,()=>`Polish answers average ${r0(mean(R.filter(r=>r.pl).map(r=>r.p)))}, against ${r0(mean(R.filter(r=>!r.pl).map(r=>r.p)))} for the rest.`);
+  add('pldeep','pl',R.filter(r=>r.pl).length>=5&&R.filter(r=>r.p>=85).length>=5,null,()=>{const d=R.filter(r=>r.p>=85),a=R.filter(r=>r.pl).length/R.length*100,b=d.filter(r=>r.pl).length/d.length*100;
+    return `Polish answers are ${r0(a)}% of your answers ${r0(b)>r0(a)?'but':'and'} ${r0(b)}% of your deep cuts.`});
+
+  // depth
+  add('depth','depth',N>=1,1,()=>{const m=sum*10, per=mean(tot)*10;if(!m)return '';const next=LANDMARKS.find(l=>l.m>m);
+    let s=`Total depth dived: ${fk(m)}, ${lmText(m)}.`;
+    if(next&&per>0){const d=Math.ceil((next.m-m)/per);s+=` Next landmark: ${next.n} (${fk(next.m)}), about ${d.toLocaleString('en')} more dive${d>1?'s':''} at your average.`}
     return s});
-  add(N>=10,10,()=>{let b=-1,bi=0;for(let i=6;i<N;i++){const a=mean(tot.slice(i-6,i+1));if(a>b){b=a;bi=i}}return `Record week: ${r0(b)} average over days #${days[bi-6].day}–#${days[bi].day}.`});
-  add(N>=7,7,()=>{const sw=[];for(let i=1;i<N;i++)if(days[i].day-days[i-1].day===1)sw.push(Math.abs(tot[i]-tot[i-1]));return sw.length>=5?`Your score swings ${r0(mean(sw))} points from one day to the next on average; biggest jump ${Math.max(...sw)}.`:''});
-  add(N>=7,7,()=>{let b=0,c=0;for(let i=1;i<N;i++){c=tot[i]>tot[i-1]?c+1:0;b=Math.max(b,c)}return b>=2?`Longest climb: ${b} days in a row each beating the one before.`:''});
-  add(N>=14,14,()=>{const bad=mean(tot)-60,nx=[];for(let i=0;i<N-1;i++)if(tot[i]<bad&&days[i+1].day===days[i].day+1)nx.push(tot[i+1]);return nx.length>=4?`Bounce-back: after one of your weaker days (under ${r0(bad)}), the next day averages ${r0(mean(nx))} (${nx.length} times).`:''});
-  add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.some(r=>r.p>=85)).length;return `You landed at least one deep cut on ${c} of ${F} days (${pc(c,F)}).`});
-  add(F>=10,10,()=>{const ok=CATS.map(c=>stat(c,R.filter(r=>r.cat===c))).filter(x=>x.n>=8&&x.z===0).sort((a,b)=>b.n-a.n);return ok.length?`Never missed: ${ok.map(x=>`${esc(x.c)} (${x.n} questions)`).join(', ')}. Every one got at least 10.`:''});
-  add(F>=5,5,()=>{const d=R.filter(r=>r.p>=85);if(d.length<3)return '';const g=seededShuffle(d,P3)[0];return `From your archive: “${esc(g.a)}” for “${esc(g.q)}”, ${g.p} points on #${g.day}. One of your ${d.length} deep cuts so far.`});
-  add(F>=10,10,()=>{const c={};R.filter(r=>!r.un).forEach(r=>{const l=r.a.trim()[0];if(l&&/\p{L}/u.test(l)){const k=l.toUpperCase();c[k]=(c[k]||0)+1}});const s=Object.entries(c).sort((a,b)=>b[1]-a[1]);return s.length?`Your answers most often start with “${esc(s[0][0])}” (${s[0][1]} times), then “${esc(s[1]?.[0]||'')}”.`:''});
+  add('depthmonth','depth',mDays.length>=3,null,()=>{const m=mDays.reduce((a,d)=>a+d.total,0)*10;return m?`This month you've dived ${fk(m)}, ${lmText(m)}.`:''});
+  add('deepest','depth',N>=3,3,()=>best?`Your deepest single dive (${bestDays.at(-1)}) went ${fk(best*10)}, ${lmText(best*10)}.`:'');
 
-  const SHOW=4, seed=Math.floor(Date.now()/864e5);
-  const pages=Math.max(1,Math.ceil(fun.length/SHOW)), page=rotateSeed%pages;
-  const shown=fun.length>SHOW?seededShuffle(fun,seed).slice(Math.floor(page*fun.length/pages),Math.floor((page+1)*fun.length/pages)):fun;
+  // pick a set: new each day or after a new dive; prefer stats not seen lately, mix groups, favour latest-dive stats on dive day
+  const SHOW=6, seed=Math.floor(Date.now()/864e5), SEEN=KEY+'-funseen', SETK=KEY+'-funset';
+  const lsJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}, lsW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const ids=fun.map(f=>f.id);
+  let seen=lsJ(SEEN,[]).filter(x=>x&&ids.includes(x.id)), set=lsJ(SETK,null);
+  const want=Math.min(SHOW,fun.length);
+  const valid=!funNext&&set&&set.date===seed&&set.n===N&&Array.isArray(set.ids)&&set.ids.length===want&&set.ids.every(i=>ids.includes(i));
+  if(!valid){
+    const prev=set&&Array.isArray(set.ids)?set.ids:[];
+    seen=[...seen.filter(x=>!prev.includes(x.id)),...prev.filter(i=>ids.includes(i)).map(i=>({id:i,n:set.n}))].slice(-Math.floor(fun.length/2));
+    const diveDay=last.day===todayNum(), sh=seededShuffle(fun,seed+(funNext?Date.now()%1e6:0));
+    const rank=f=>{const si=seen.findIndex(x=>x.id===f.id),s=seen[si];if(diveDay&&f.fresh&&!(s&&s.n===N))return 0;return si<0?1:2+si/1000};
+    let pool=sh.map((f,i)=>({f,r:rank(f),i})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.f);
+    if(funNext&&fun.length-prev.length>=SHOW)pool=pool.filter(f=>!prev.includes(f.id)).concat(pool.filter(f=>prev.includes(f.id)));
+    const out=[];for(const [lim,cap] of [[2,1],[2,2],[99,1],[99,2],[99,99]]){const gc={};out.forEach(f=>gc[f.g]=(gc[f.g]||0)+1);for(const f of pool){if(rank(f)>=lim)continue;if(out.length>=want)break;if(out.includes(f)||(gc[f.g]||0)>=cap)continue;out.push(f);gc[f.g]=(gc[f.g]||0)+1}}
+    set={date:seed,n:N,ids:out.map(f=>f.id)};lsW(SETK,set);lsW(SEEN,seen);
+  }
+  funNext=false;
+  const shown=set.ids.map(i=>fun.find(f=>f.id===i));
   $('btnRotate').classList.toggle('hidden',fun.length<=SHOW);
   const nextNeed=locked.filter(n=>n>F).sort((a,b)=>a-b)[0];
   const lockedCount=locked.length;
-  $('curio').innerHTML=`<ul class="tight">${shown.map(x=>`<li>${x}</li>`).join('')}</ul>`+
+  $('curio').innerHTML=`<ul class="tight">${shown.map(x=>`<li>${x.t}</li>`).join('')}</ul>`+
     (lockedCount?`<p class="muted" style="margin:10px 0 0">${lockedCount} more stat${lockedCount>1?'s':''} to unlock${nextNeed?`; the next one at ${nextNeed} days of answers`:' as your history grows'}.</p>`:'')+
-    (fun.length>SHOW?`<p class="muted" style="margin:6px 0 0">Set ${page+1} of ${pages} · ${fun.length} stats in total. The order changes daily.</p>`:'');
+    (fun.length>SHOW?`<p class="muted" style="margin:6px 0 0">${fun.length} stats in the pool. A new set comes each day and after each dive you add, starting with ones you haven't seen lately.</p>`:'');
 }
 function barOpts(sub,grid,lab){return {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} ${lab}`}}},scales:{x:{ticks:{color:sub},grid:{display:false}},y:{beginAtZero:true,ticks:{color:sub},grid:{color:grid}}}}}
 function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
@@ -332,10 +493,11 @@ let pending=[];
 function roundRow(r,di,ri,prefix){
   const cls='';
   return `<tr><td class="n">${ri+1}</td><td>${esc(r.q)}</td><td>${esc(r.a)}${r.un?' <span class="pill">no match</span>':''}${r.picks!=null?` <span class="muted">· ${r.picks.toLocaleString('en')} picks</span>`:''}</td><td class="n" style="color:${TC[r.p]||'inherit'};font-weight:600">${r.p}</td>
-  <td>${r.chk?`<button type="button" class="pill chkok" data-k="${prefix}" data-d="${di}" data-r="${ri}" title="Category is right: keep it">check · ✓ OK</button>`:''}<select data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="cat">${CATS.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></td>
-  <td><input type="checkbox" data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="pl"${r.pl?' checked':''} title="Polish answer"></td></tr>`;
+  <td><div class="catc">${r.chk?`<button type="button" class="pill chkok" data-k="${prefix}" data-d="${di}" data-r="${ri}" title="Category is right: keep it">check · ✓ OK</button>`:''}<select data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="cat">${CATS.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></div></td>
+  <td><input type="checkbox" data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="pl"${r.pl?' checked':''} title="Polish answer">${r.plq?`<button type="button" class="pill plq" data-k="${prefix}" data-d="${di}" data-r="${ri}" title="Looks Polish: tap to tag it">Polish?</button>`:''}</td></tr>`;
 }
-const roundHead=`<tr><th class="n">#</th><th>Question</th><th>Answer</th><th class="n">Pts</th><th>Category</th><th>PL</th></tr>`;
+const roundCols='<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>';
+const roundHead=roundCols+`<tr><th class="n">#</th><th>Question</th><th>Answer</th><th class="n">Pts</th><th>Category</th><th>PL</th></tr>`;
 $('btnParse').onclick=()=>{
   const {days,problems}=parseText($('paste').value);
   pending=days;
@@ -349,26 +511,29 @@ $('btnParse').onclick=()=>{
   const nchk=days.reduce((a,d)=>a+d.rounds.filter(r=>r.chk).length,0);
   if(nchk) m+=` ${nchk} question${nchk>1?'s':''} matched no category keyword and got “Everyday & general”; they're marked “check” below.`;
   alertMsg('parseMsg',m,problems.length>0);
-  $('preview').innerHTML=days.map((d,di)=>`<div style="margin-top:16px"><div class="row"><b>Day #${d.day}</b><span class="muted">${fmtDate(d.day)} · ${d.total} points${d.pct!=null?` · better than ${d.pct}%`:''}</span></div>
-    <div class="tscroll">${d.rounds.length?`<table style="margin-top:6px">${roundHead}${d.rounds.map((r,ri)=>roundRow(r,di,ri,'p')).join('')}</table>`:'<p class="muted" style="margin:6px 0 0">Score only: the answers were incomplete.</p>'}</div></div>`).join('')+
-    `<div class="row" style="margin-top:14px"><button class="b" id="btnSave">Save ${days.length} day${days.length>1?'s':''}</button></div>`;
+  $('preview').innerHTML=`<div class="row savebar"><button class="b" id="btnSave">Save ${days.length} day${days.length>1?'s':''}</button><button class="o" id="btnDiscard">Discard</button></div>`+days.map((d,di)=>`<div style="margin-top:16px"><div class="row"><b>Day #${d.day}</b><span class="muted">${fmtDate(d.day)} · ${d.total} points${d.pct!=null?` · better than ${d.pct}%`:''}</span></div>
+    <div class="tscroll">${d.rounds.length?`<table class="pv" style="margin-top:6px">${roundHead}${d.rounds.map((r,ri)=>roundRow(r,di,ri,'p')).join('')}</table>`:'<p class="muted" style="margin:6px 0 0">Score only: the answers were incomplete.</p>'}</div></div>`).join('');
+  $('btnDiscard').onclick=()=>$('btnClear').click();
+  $('preview').scrollIntoView({block:'start',behavior:'smooth'});
   $('btnSave').onclick=()=>{
-    for(const d of pending){store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}
-    save();alertMsg('parseMsg',`Saved ${pending.length} day${pending.length>1?'s':''}.`,false);
+    for(const d of pending){d.rounds.forEach(r=>delete r.plq);store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}
+    save();if(IS_SITE)askPersist();alertMsg('parseMsg',`Saved ${pending.length} day${pending.length>1?'s':''}.`,false);
     pending=[];$('preview').innerHTML='';$('paste').value='';prefillQuick();renderAll();
   };
 };
+$('paste').addEventListener('paste',()=>setTimeout(()=>{if($('paste').value.trim())$('btnParse').click()},0));
 $('btnClear').onclick=()=>{$('paste').value='';$('preview').innerHTML='';$('parseMsg').textContent='';pending=[]};
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.dataset||!t.dataset.k)return;
   const list=t.dataset.k==='p'?pending:null;
   const day=list?list[+t.dataset.d]:store.days.find(d=>d.day===+t.dataset.d);
   if(!day)return; const r=day.rounds[+t.dataset.r];
-  if(t.dataset.f==='cat'){r.cat=t.value;clearChk(t,day,r)} else r.pl=t.checked;
+  if(t.dataset.f==='cat'){r.cat=t.value;clearChk(t,day,r)} else {r.pl=t.checked;delete r.plq;const q=t.parentNode.querySelector('.plq');if(q)q.remove()}
   if(!list){save();renderDash()}
 });
 function clearChk(el,day,r){delete r.chk;const det=el.closest('details'),b=el.closest('td').querySelector('.chkok');if(b)b.remove();
   if(det&&!day.rounds.some(x=>x.chk)){const s=[...det.querySelectorAll('summary .pill')].find(x=>x.textContent==='category check');if(s)s.remove()}}
+document.addEventListener('click',e=>{const q=e.target.closest('.plq');if(!q)return;const day=pending[+q.dataset.d];if(!day)return;const r=day.rounds[+q.dataset.r];r.pl=true;delete r.plq;const cb=q.parentNode.querySelector('input[data-f="pl"]');if(cb)cb.checked=true;q.remove()});
 document.addEventListener('click',e=>{
   const t=e.target.closest('.chkok');if(!t)return;
   const list=t.dataset.k==='p'?pending:null;
@@ -398,7 +563,7 @@ function renderHist(){
   const nr=filt?days.reduce((a,d)=>a+d.rounds.filter(match).length,0):0;
   $('fCount').textContent=filt?`${nr} answer${nr===1?'':'s'} on ${days.length} day${days.length===1?'':'s'}`:'';
   $('histList').innerHTML=days.length?days.map(d=>`<details${filt?' open':''}><summary><b style="min-width:60px">#${d.day}</b><span class="muted" style="min-width:110px">${fmtDate(d.day)}</span><b style="color:${TC[bearing(d.total).t]}">${d.total}</b>${d.pct!=null?`<span class="muted">better than ${d.pct}%</span>`:''}${d.rounds&&d.rounds.length?'':'<span class="pill">score only</span>'}${(d.rounds||[]).some(r=>r.chk)?'<span class="pill">category check</span>':''}</summary>
-    ${d.rounds&&d.rounds.length?`<div class="tscroll"><table style="margin:8px 0">${roundHead}${d.rounds.map((r,ri)=>(!filt||match(r))?roundRow(r,d.day,ri,'h'):'').join('')}</table></div>`:''}
+    ${d.rounds&&d.rounds.length?`<div class="tscroll"><table class="pv" style="margin:8px 0">${roundHead}${d.rounds.map((r,ri)=>(!filt||match(r))?roundRow(r,d.day,ri,'h'):'').join('')}</table></div>`:''}
     <div class="row" style="margin:4px 0 8px"><button class="o" data-open="${d.day}">Open day view</button><button class="o danger" data-del="${d.day}">Delete day #${d.day}</button></div></details>`).join(''):'<p class="muted">Nothing found.</p>';
 }
 $('fTier').innerHTML+= [100,85,60,30,10,0].map(x=>`<option value="${x}">${TIER[x]} (${x})</option>`).join('');
@@ -406,7 +571,7 @@ $('fCat').innerHTML+= CATS.map(c=>`<option>${esc(c)}</option>`).join('');
 ['fTier','fCat','fPl','fChk'].forEach(id=>$(id).onchange=renderHist);
 $('fReset').onclick=()=>{$('search').value='';$('fTier').value='';$('fCat').value='';$('fPl').checked=false;$('fChk').checked=false;renderHist()};
 $('search').oninput=renderHist;
-$('btnRotate').onclick=()=>{rotateSeed++;renderDash()};
+$('btnRotate').onclick=()=>{funNext=true;renderDash()};
 $('calPrev').onclick=()=>{calYM--;renderCal(sorted())};$('calNext').onclick=()=>{calYM++;renderCal(sorted())};
 function openCal(){const days=sorted();$('calModal').classList.remove('hidden');
   if(!days.length){$('calTitle').textContent='';$('calPrev').disabled=$('calNext').disabled=true;$('calGrid').innerHTML='<p class="muted">No days logged yet. Add a day first.</p>'}
@@ -424,6 +589,65 @@ $('histList').onclick=e=>{
   if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to delete';setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent='Delete day #'+b.dataset.del}},4000);return}
   store.days=store.days.filter(d=>d.day!==+b.dataset.del);save();renderAll();
 };
+
+/* ---------- weekly recap and records ---------- */
+const weekStart=n=>n-((dateOf(n).getUTCDay()+6)%7);
+const fmtShort=n=>dateOf(n).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+function renderRecap(days){
+  const tn=todayNum(), ref=tn!=null?tn:days.at(-1).day, lastMon=weekStart(ref)-7;
+  const inW=m=>days.filter(d=>d.day>=m&&d.day<m+7), lw=inW(lastMon), pw=inW(lastMon-7);
+  $('gRecap').classList.toggle('hidden',!lw.length); if(!lw.length){$('recap').innerHTML='';return}
+  $('recapTitle').textContent=`Last week · ${fmtShort(lastMon)} – ${fmtShort(lastMon+6)}`;
+  const avg=mean(lw.map(d=>d.total)), top=Math.max(...lw.map(d=>d.total)), topD=lw.filter(d=>d.total===top).map(d=>'#'+d.day);
+  const rr=allRounds(lw.filter(d=>d.rounds&&d.rounds.length===7));
+  const li=[`Average <b>${r0(avg)}</b> per dive${pw.length?` (${deltaTxt(avg-mean(pw.map(d=>d.total)))} vs the week before)`:''}`,
+    `Best dive: <b>${top}</b> <span class="muted">(${topD.join(', ')})</span>`];
+  if(rr.length){const mp=Math.max(...rr.map(r=>r.p));if(mp>0){const r=rr.find(x=>x.p===mp);li.push(`Best catch: <b>${esc(r.a)}</b> for “${esc(r.q)}” <span class="muted">(${mp}, ${TIER[mp]})</span>`)}
+    const by=CATS.map(c=>{const a=rr.filter(r=>r.cat===c);return {c,n:a.length,avg:mean(a.map(r=>r.p))}}).filter(x=>x.n>=2).sort((a,b)=>b.avg-a.avg);
+    if(by.length>=2) li.push(`Strongest: <b>${esc(by[0].c)}</b> (${r0(by[0].avg)} avg) · Toughest: <b>${esc(by.at(-1).c)}</b> (${r0(by.at(-1).avg)} avg)`)}
+  $('recap').innerHTML=`<ul class="tight" style="margin:0">${li.map(x=>`<li>${x}</li>`).join('')}</ul>`}
+function renderRecords(days,full,best,bestDays,pcts){
+  if(!gate('gRec',days.length,5,'Personal records'))return;
+  const refs=a=>a.slice(-3).join(', ');
+  const rec=[['Best dive',best,refs(bestDays)]];
+  const most=t=>{const c=full.map(d=>({d,c:d.rounds.filter(r=>r.p>=t).length}));const m=c.length?Math.max(...c.map(x=>x.c)):0;return {m,ds:c.filter(x=>x.c===m).map(x=>'#'+x.d.day)}};
+  const a=most(85); if(a.m>0) rec.push(['Most Deep cuts or better in one dive',a.m,refs(a.ds)]);
+  const b=most(60); if(b.m>0) rec.push(['Most Rare or better in one dive',b.m,refs(b.ds)]);
+  let run=0,bestRun=0,end=null; days.forEach(d=>{run=d.total>=300?run+1:0;if(run>bestRun){bestRun=run;end=d.day}});
+  if(bestRun>=2) rec.push(['Longest run of 300+ scores',`${bestRun} dives`,`up to #${end}`]);
+  const wk=new Map(); days.forEach(d=>{const m=weekStart(d.day);if(!wk.has(m))wk.set(m,[]);wk.get(m).push(d.total)});
+  const wks=[...wk].filter(([,v])=>v.length>=3).map(([m,v])=>({m,avg:mean(v)})).sort((x,y)=>y.avg-x.avg);
+  if(wks.length) rec.push(['Best week (average)',r0(wks[0].avg),`week of ${fmtShort(wks[0].m)}`]);
+  if(pcts.length){const m=Math.max(...pcts);rec.push(['Best “better than”',m+'%',refs(days.filter(d=>d.pct===m).map(d=>'#'+d.day))])}
+  $('records').innerHTML=`<table><tr><th>Record</th><th class="n">Value</th><th>When</th></tr>${rec.map(([l,v,w])=>`<tr><td>${esc(l)}</td><td class="n"><b>${esc(v)}</b></td><td class="muted">${esc(w)}</td></tr>`).join('')}</table>`}
+
+/* ---------- share card ---------- */
+let shareFile=null;
+function drawShare(d){
+  const c=$('shareCanvas'),x=c.getContext('2d'),W=1080,H=1080,b=bearing(d.total);
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#103a62');g.addColorStop(1,'#04101f');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const F=(w,s)=>`${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+  x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle='#8fa6bd';x.font=F(700,40);x.fillText('TRACKRILL',80,120);
+  x.textAlign='right';x.font=F(600,40);x.fillText(`Day #${d.day}`,W-80,120);x.font=F(400,32);x.fillText(dateOf(d.day).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),W-80,166);
+  x.textAlign='center';x.fillStyle='#ffffff';x.font=F(800,230);x.fillText(String(d.total),W/2,450);
+  x.fillStyle='#b8c7d6';x.font=F(400,38);x.fillText(`points · ${(d.total*10).toLocaleString('en')} m deep`,W/2,515);
+  x.fillStyle=TC[b.t];x.font=F(700,66);x.fillText(b.n,W/2,610);
+  x.fillStyle='#b8c7d6';x.font=F(400,34);x.fillText(b.txt,W/2,662);
+  if(d.pct!=null){x.fillStyle='#ffffff';x.font=F(600,36);x.fillText(`Better than ${d.pct}% of players`,W/2,722)}
+  if(d.rounds&&d.rounds.length===7){const s=112,gap=20,x0=(W-(7*s+6*gap))/2,y0=790;
+    d.rounds.forEach((r,i)=>{const xx=x0+i*(s+gap);x.fillStyle=TC[r.p];x.beginPath();if(x.roundRect)x.roundRect(xx,y0,s,s,22);else x.rect(xx,y0,s,s);x.fill();
+      x.fillStyle=r.p===0?'#ffffff':'#0b1a2b';x.font=F(800,40);x.fillText(String(r.p),xx+s/2,y0+s/2+14)})}
+  else{x.fillStyle='#8fa6bd';x.font=F(400,34);x.fillText('Score only',W/2,850)}
+  x.fillStyle='#8fa6bd';x.font=F(400,30);x.fillText('Krillion daily dive · tracked with Trackrill',W/2,1010);
+}
+function openShare(d){drawShare(d);$('shareModal').classList.remove('hidden');$('shareMsg').textContent='';shareFile=null;$('shareGo').classList.add('hidden');
+  $('shareCanvas').toBlob(bl=>{if(!bl)return;shareFile=new File([bl],`trackrill-day-${d.day}.png`,{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[shareFile]}))$('shareGo').classList.remove('hidden')}catch(_){}},'image/png');
+  $('shareGo').onclick=async()=>{if(!shareFile)return;try{await navigator.share({files:[shareFile],text:`Krillion Day #${d.day}: ${d.total} (${bearing(d.total).n})`})}catch(e){if(!e||e.name!=='AbortError')alertMsg('shareMsg','Sharing didn’t work here. Use Download image instead.',true)}};
+  $('shareDl').onclick=()=>{if(!shareFile)return;const a=document.createElement('a');a.href=URL.createObjectURL(shareFile);a.download=shareFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};}
+$('shareClose').onclick=()=>$('shareModal').classList.add('hidden');
+$('shareModal').addEventListener('click',e=>{if(e.target.id==='shareModal')$('shareModal').classList.add('hidden')});
+$('latestShare').onclick=()=>{const f=sorted().filter(x=>x.rounds&&x.rounds.length===7);if(f.length)openShare(f.at(-1))};
 
 /* ---------- day view ---------- */
 let dayOpen=null, lastView='dash';
@@ -448,12 +672,12 @@ function renderDay(){
   const before=days.slice(0,i).reduce((a,x)=>a+x.total,0)*10, after=before+d.total*10;
   const passed=LANDMARKS.filter(l=>l.m>before&&l.m<=after).map(l=>l.n);
   const fk=x=>x>=1000?`${(x/1000).toLocaleString('en',{maximumFractionDigits:1})} km`:`${r0(x)} m`;
-  let h=`<div class="dv-head"><h2 style="font-size:20px;margin:0">Day #${d.day}</h2><span class="muted">${dateOf(d.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
+  let h=`<div class="dv-head"><h2 style="font-size:20px;margin:0">Day #${d.day}</h2><button class="o" id="dayShare" style="padding:4px 10px;font-size:13px">Share</button><span class="muted">${dateOf(d.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
     <p style="margin:10px 0 4px"><b style="font-size:34px">${d.total}</b> <b style="color:${TC[b.t]};font-size:18px">${b.n}</b> <span class="muted">${esc(b.txt)}</span></p>
     ${d.pct!=null?`<p style="margin:0 0 6px">Better than <b>${d.pct}%</b> of that day’s players${pOthers.length>=3?` <span class="muted">(you usually beat ${r0(mean(pOthers))}%)</span>`:''}</p>`:''}
     ${chips.length?`<p style="margin:0 0 6px">${chips.join(' <span class="muted">·</span> ')}</p>`:''}
     <p class="muted" style="margin:0 0 12px">Total depth after this dive: ${fk(after)}${passed.length?` · passed ${passed.map(esc).join(', ')}`:''}</p>`;
-  if(!d.rounds||d.rounds.length!==7){$('dayView').innerHTML=h+'<p class="muted">Only the score was logged for this day, so there are no answers to show.</p>';return}
+  if(!d.rounds||d.rounds.length!==7){$('dayView').innerHTML=h+'<p class="muted">Only the score was logged for this day, so there are no answers to show.</p>';$('dayShare').onclick=()=>openShare(d);return}
   const rs=d.rounds, hasPicks=rs.some(r=>r.picks!=null);
   const ca={};CATS.forEach(c=>{const a=R.filter(r=>r.cat===c&&r.day!==d.day);if(a.length>=MINC)ca[c]=mean(a.map(r=>r.p))});
   h+=`<p style="margin:0 0 10px">${[100,85,60,30,10,0].filter(t=>rs.some(r=>r.p===t)).map(t=>`${tierDot(t)}${rs.filter(r=>r.p===t).length}× ${TIER[t]}`).join(' &nbsp;')}</p>
@@ -463,17 +687,31 @@ function renderDay(){
       <td class="n" style="white-space:nowrap"><b style="color:${TC[r.p]}">${r.p}</b> <span class="muted">${TIER[r.p]}</span></td><td>${esc(r.cat)}</td>
       <td class="n">${dv==null?'<span class="muted">–</span>':sign(r0(dv))}</td>${hasPicks?`<td class="n">${r.picks!=null?r.picks.toLocaleString('en'):'–'}</td>`:''}</tr>`}).join('')}</table></div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">“vs your usual” compares each answer with your average in that category on other days${Object.keys(ca).length<CATS.length?'; – means too few questions in that category yet':''}.</p>`;
-  $('dayView').innerHTML=h;
+  $('dayView').innerHTML=h;$('dayShare').onclick=()=>openShare(d);
 }
 
 /* ---------- backup ---------- */
+const BK_KEY=KEY+'-lastbackup';
+function lastBackup(){try{const v=+localStorage.getItem(BK_KEY);return v>0?v:null}catch(_){return null}}
+function agoTxt(ms){const n=Math.floor((Date.now()-ms)/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'}
+function renderBackupInfo(){const t=lastBackup();$('backupInfo').textContent=t?`Last backup: ${agoTxt(t)}.`:'No backup made in this browser yet.'}
+function markBackup(){try{localStorage.setItem(BK_KEY,String(Date.now()))}catch(_){}renderBackupInfo();$('bkReminder').innerHTML=''}
+function renderBkReminder(days){const el=$('bkReminder'),t=lastBackup(),due=days.length>=10&&(!t||Date.now()-t>14*864e5);
+  el.innerHTML=due?`<div class="banner"><span>${t?`Your last backup was ${agoTxt(t)}.`:'You haven’t made a backup yet.'} A backup keeps your dives safe if this browser’s data is cleared.</span><button class="o" id="goBackup" style="padding:4px 10px">Back up now</button></div>`:'';
+  if(due)$('goBackup').onclick=()=>showView('data')}
+const bkName=()=>`krillion-backup-${new Date().toISOString().slice(0,10)}.json`;
+function bkFile(){for(const type of ['application/json','text/plain']){try{const f=new File([JSON.stringify(store)],bkName(),{type});if(navigator.canShare&&navigator.canShare({files:[f]}))return f}catch(_){}}return null}
+if(bkFile())$('btnShareBackup').classList.remove('hidden');
+$('btnShareBackup').onclick=async()=>{const f=bkFile();if(!f)return;try{await navigator.share({files:[f],title:'Trackrill backup'});markBackup();alertMsg('dataMsg','Backup shared. Keep the file somewhere safe, like Files or Drive.',false)}catch(e){if(e&&e.name==='AbortError')return;alertMsg('dataMsg','Sharing didn’t work here. Use Export backup instead.',true)}};
+async function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(_){}}
+
 let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(_){}
 function download(name,text,type){if(DL){DL.save({filename:name,data:text}).catch(()=>alertMsg('dataMsg','The download was cancelled or blocked. Use Copy backup instead.',true));return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-$('btnExport').onclick=()=>{download(`krillion-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(store),'application/json');alertMsg('dataMsg','Backup downloaded.',false)};
-$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store));alertMsg('dataMsg','Backup copied. Paste it into a text file to keep it, or into Restore from text.',false)}catch(_){alertMsg('dataMsg','Copying was blocked by the browser. Use Export backup instead.',true)}};
+$('btnExport').onclick=()=>{download(bkName(),JSON.stringify(store),'application/json');markBackup();alertMsg('dataMsg','Backup downloaded.',false)};
+$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store));markBackup();alertMsg('dataMsg','Backup copied. Paste it into a text file to keep it, or into Restore from text.',false)}catch(_){alertMsg('dataMsg','Copying was blocked by the browser. Use Export backup instead.',true)}};
 $('btnPasteRestore').onclick=()=>{try{const d=JSON.parse($('restoreText').value);if(!Array.isArray(d.days))throw 0;
-  const map=new Map(store.days.map(x=>[x.day,x]));const ok=d.days.map(normDay).filter(Boolean);if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
+  const map=new Map(store.days.map(x=>[x.day,x]));const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
   store.days=[...map.values()];save();renderAll();$('restoreText').value='';alertMsg('dataMsg',`Restored ${ok.length} days (merged with what was here).`,false)}
   catch(_){alertMsg('dataMsg','That text is not a Krillion tracker backup.',true)}};
 $('btnCsv').onclick=()=>{
@@ -484,13 +722,13 @@ $('btnCsv').onclick=()=>{
 $('fileImport').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.days))throw 0;
-      const map=new Map(store.days.map(x=>[x.day,x]));const ok=d.days.map(normDay).filter(Boolean);if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
+      const map=new Map(store.days.map(x=>[x.day,x]));const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
       store.days=[...map.values()];save();renderAll();alertMsg('dataMsg',`Imported ${ok.length} days (merged with what was here).`,false)}
     catch(_){alertMsg('dataMsg','That file is not a Krillion tracker backup.',true)}e.target.value=''};
   rd.readAsText(f);
 };
 $('btnReset').onclick=e=>{const b=e.target;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to reset';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete all data'},4000);return}
-  store={v:1,days:seed()};save();renderAll();b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
+  store={v:DATA_V,days:seed()};save();renderAll();b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
 
 /* ---------- nav ---------- */
 const views=['dash','add','hist','data','day'];
@@ -513,8 +751,8 @@ new MutationObserver(applyTheme).observe(document.documentElement,{attributes:tr
 applyTheme();
 $('verNo').textContent=APP_VERSION;$('changelog').innerHTML=CHANGELOG.map(([v,dt,txt])=>`<li><b style="color:var(--ink)">${v}</b> <span class="muted">(${dt})</span>: ${esc(txt)}</li>`).join('');
 // Clipboard paste: one tap reads the copied results page and runs the normal parser.
-if(navigator.clipboard&&typeof navigator.clipboard.readText==='function'){
-  const bc=$('btnClip');bc.classList.remove('hidden');$('btnParse').className='o';
+if(navigator.clipboard&&typeof navigator.clipboard.readText==='function'&&navigator.permissions&&navigator.permissions.query){
+  const bc=$('btnClip');navigator.permissions.query({name:'clipboard-read'}).then(()=>{bc.classList.remove('hidden');$('btnParse').className='o'}).catch(()=>{});
   bc.onclick=async()=>{let txt='';
     try{txt=await navigator.clipboard.readText()}catch(_){alertMsg('parseMsg','The browser blocked clipboard access. Paste into the box above instead (Ctrl+V, or long-press and Paste).',true);return}
     if(!txt.trim()){alertMsg('parseMsg','The clipboard is empty. Copy the whole results page first.',true);return}
@@ -546,6 +784,7 @@ if(IS_SITE){
     }).catch(()=>{});
   }
 }
+renderBackupInfo();
 prefillQuick();
 if(!window.Chart){document.querySelector('main').insertAdjacentHTML('afterbegin','<p class="err">Charts could not load. Reload the page to try again.</p>')}
 renderAll();
