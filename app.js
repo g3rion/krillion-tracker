@@ -1,5 +1,5 @@
 const KEY='krillion-tracker-blank-v1';
-const CATS=["Geography","Brands & tech","Entertainment","Sports","Food & drink","Nature & science","Everyday & general"];
+const CATS=["Geography","Brands & tech","Entertainment","Sports","Food & drink","Nature & science","People & society","Everyday & general"];
 const BASE_DAY=90, BASE_DATE=Date.UTC(2026,9,13);
 const RULES=JSON.parse(document.getElementById('rules').textContent).map(([c,r])=>[c,new RegExp(r,'i')]);
 const LETTER=/letter|starts? with|starting with|ends? (?:in|with)|ending in|syllable|containing "|wordle|spell|in its name|one-word/i;
@@ -29,10 +29,34 @@ const r0=x=>Math.round(x);
 const dateOf=n=>new Date(BASE_DATE+(n-BASE_DAY)*864e5);
 const fmtDate=n=>dateOf(n).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const EVERYDAY=/\bsomething|\ba type of\b|\bjobs?\b|holiday|tradition|\btool|\bwords?\b|\bperson\b|\bsomeone|household|\bhome\b|container|\bwear|machine|vehicle|airline|airport|school|universit|college|government|parliament|relig|christian|islam|judaism|buddhis|\bgods?\b|mytholog|astrolog|military|soldier|empire|dynasty|colou?r|receipt|glue|\btape\b|medicine|\bpets?\b|\bhair|\bbed\b|\bdress|balloon|\bfeel|advertis|\bbill\b|offence|offense|\bpowder|\bstation|billionaire|agency|\bmajor\b|instagram|first names?|\bway to\b|\bweapons?\b|\bcar\b|driving|banknote|laundry|lens|suction|\bscoop|needle|\bmatch\b|\bgrip\b|legal|wordle|krillion|ending in/i;
-const guessCatInfo=q=>{for(const [c,r] of RULES) if(r.test(q)) return {cat:c,sure:true}; return {cat:"Everyday & general",sure:EVERYDAY.test(q)}};
+const ruleCat=q=>{for(const [c,r] of RULES) if(r.test(q)) return c; return null};
+const STOPW=new Set(['name','something','type','types','that','with','from','have','your','like','count','only','word','words','what','which','they','their','this','there','than','more','most','other','also','over','under','into','used','uses','does','dont','don’t','doesn','isn','aren','named','name’s','called','known','thing','things','someone','anything','each','every','least','some']);
+const qWords=q=>[...new Set((q.toLowerCase().match(/\p{L}{4,}/gu)||[]).filter(w=>!STOPW.has(w)))];
+// learns from saved days: same question -> same category; words from questions whose category you changed; answers you tagged Polish
+function learnIdx(){const q=new Map(),a=new Map(),w={},all={};
+  for(const d of sorted())for(const r of d.rounds||[]){if(r.chk)continue;q.set(r.q.trim().toLowerCase(),r.cat);
+    if(!r.un&&r.a)a.set(r.a.trim().toLowerCase(),!!r.pl);
+    const ws=qWords(r.q);ws.forEach(x=>{(all[x]=all[x]||{})[r.cat]=(all[x][r.cat]||0)+1});
+    const rc=ruleCat(r.q)||'Everyday & general';if(rc!==r.cat)ws.forEach(x=>{(w[x]=w[x]||{})[r.cat]=1})}
+  // a learned word only counts if most saved questions containing it share that category
+  for(const x in w)for(const c in w[x]){const tot=Object.values(all[x]).reduce((s,n)=>s+n,0);if(all[x][c]/tot<0.6)delete w[x][c]}
+  return {q,a,w}}
+const guessCatInfo=(q,L)=>{
+  if(L){const k=q.trim().toLowerCase();if(L.q.has(k))return {cat:L.q.get(k),sure:true};
+    const sc={};qWords(q).forEach(x=>{const m=L.w[x];if(m)for(const c in m)sc[c]=(sc[c]||0)+1});
+    const s=Object.entries(sc).filter(([c])=>CATS.includes(c)).sort((a,b)=>b[1]-a[1]);
+    if(s.length&&s[0][1]>=2&&(s.length<2||s[0][1]>s[1][1]))return {cat:s[0][0],sure:true};
+    const rc=ruleCat(q);if(rc)return {cat:rc,sure:true};
+    if(s.length&&(s.length<2||s[0][1]>s[1][1]))return {cat:s[0][0],sure:false};}
+  const rc=ruleCat(q);if(rc)return {cat:rc,sure:true};
+  return {cat:"Everyday & general",sure:EVERYDAY.test(q)}};
+const PL_WORD=/\bpol(and|ish|ska|ski|skie|sk[ai])\b/i, PL_MAYBE=/(sz|cz|rz|dz|wicz)|(ski|cki|ska|cka|owo|ice)\b/i, NOT_PL=/czech|czar/i;
+// migrate older saved data: v1 had no "People & society"
+const DATA_V=2;
+function migrate(d){if((+d.v||1)<2){const P=RULES.find(x=>x[0]==='People & society');if(P)d.days.forEach(x=>(x.rounds||[]).forEach(r=>{if(r.cat==='Everyday & general'&&P[1].test(r.q))r.cat='People & society'}))}d.v=DATA_V;return d}
 const guessCat=q=>guessCatInfo(q).cat;
 const APP_VERSION='1.3.0';
-const CHANGELOG=[['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
+const CHANGELOG=[['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
  ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
  ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
  ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
@@ -41,9 +65,10 @@ function normDay(d){if(!d||typeof d.day!=='number'||!isFinite(d.day)||typeof d.t
   return {day:Math.round(d.day),total:Math.max(0,Math.round(d.total)),pct:Number.isFinite(d.pct)?d.pct:null,rounds:rounds.length===7?rounds:[]}}
 
 let store=load();
-function seed(){return JSON.parse(document.getElementById('seed').textContent)}
-function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(Array.isArray(d.days)){d.days=d.days.map(normDay).filter(Boolean);const have=new Set(d.days.map(x=>x.day));seed().forEach(x=>{if(!have.has(x.day))d.days.push(x)});return d}}}catch(e){}return {v:1,days:seed()}}
+function seed(){return migrate({v:1,days:JSON.parse(document.getElementById('seed').textContent)}).days}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(Array.isArray(d.days)){d.days=d.days.map(normDay).filter(Boolean);if((+d.v||1)<DATA_V){migrate(d);d._mig=1}const have=new Set(d.days.map(x=>x.day));seed().forEach(x=>{if(!have.has(x.day))d.days.push(x)});return d}}}catch(e){}return {v:DATA_V,days:seed()}}
 let saveWarned=false;
+if(store._mig){delete store._mig;save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){if(!saveWarned){saveWarned=true;alertMsg('dataMsg','Could not save in this browser. Use Export backup to keep your data.',true)}}}
 function sorted(){return [...store.days].sort((a,b)=>a.day-b.day)}
 function alertMsg(id,t,bad){const el=$(id);el.textContent=t;el.className='msg '+(bad?'err':'ok')}
@@ -52,7 +77,7 @@ function alertMsg(id,t,bad){const el=$(id);el.textContent=t;el.className='msg '+
 function parseText(t){
   t=t.replace(/\r/g,'');
   const blocks=t.split(/(?=KRILLION\s*(?:⟲\s*)?(?:Day|Dive)\s*#\d+)/).filter(b=>/^(KRILLION)/.test(b.trim()));
-  const out=[],problems=[];
+  const out=[],problems=[],LX=learnIdx();
   for(const blk of blocks){
     const m=blk.match(/(?:Day|Dive)\s*#(\d+)/); if(!m) continue;
     const day=+m[1];
@@ -71,7 +96,8 @@ function parseText(t){
         if(q===undefined||a===undefined||isNaN(pts)) break;
         const un=/^".*"$/.test(a)||a==='—'||a==='-';
         const ans=a.replace(/^"(.*)"$/,'$1');
-        const gi=guessCatInfo(q);rounds.push({q,a:ans,p:[0,10,30,60,85,100].includes(pts)?pts:0,picks,un,cat:gi.cat,pl:PL_CHARS.test(ans),...(gi.sure?{}:{chk:true})});
+        const gi=guessCatInfo(q,LX),ak=ans.trim().toLowerCase(),known=LX.a.get(ak),pl=!un&&(known===true||(known!==false&&(PL_CHARS.test(ans)||PL_WORD.test(ans)||PL_WORD.test(q))));
+        rounds.push({q,a:ans,p:[0,10,30,60,85,100].includes(pts)?pts:0,picks,un,cat:gi.cat,pl,...(gi.sure?{}:{chk:true}),...(!pl&&!un&&known===undefined&&PL_MAYBE.test(ans)&&!NOT_PL.test(ans)?{plq:true}:{})});
         i=j+1;
       }
     }
@@ -228,9 +254,21 @@ function renderDash(){
   // categories
   const byCat=CATS.map(c=>stat(c,R.filter(r=>r.cat===c)));
   if(gate('gRadar',F,GATE.radar,'The skill web')){
-    chart('cRadar',{type:'radar',data:{labels:byCat.map(x=>[x.c,x.n>=MINC?`${r0(x.avg)} avg`:'too few yet']),datasets:[{label:'Avg points',data:byCat.map(x=>x.n>=MINC?r0(x.avg):null),spanGaps:true,borderColor:acc,backgroundColor:acc+'26',borderWidth:2,pointBackgroundColor:acc,pointRadius:3}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:it=>byCat[it[0].dataIndex].c,label:c=>`${c.raw} avg points · ${byCat[c.dataIndex].n} answers`}}},
-        scales:{r:{min:0,max:70,ticks:{display:false,stepSize:10},grid:{color:grid},angleLines:{color:grid},pointLabels:{color:sub,font:{size:12}}}}}});
+    const lastD=days.at(-1).day, rr30=R.filter(r=>r.day>lastD-30), by30=CATS.map(c=>stat(c,rr30.filter(r=>r.cat===c)));
+    const show30=F>=10&&rr30.length<R.length&&by30.filter(x=>x.n>=3).length>=3;
+    const ds=[{label:'All time',data:byCat.map(x=>x.n>=MINC?r0(x.avg):null),spanGaps:true,borderColor:acc,backgroundColor:acc+'26',borderWidth:2,pointBackgroundColor:acc,pointRadius:3,pointHitRadius:12}];
+    if(show30)ds.push({label:'Last 30 days',data:by30.map(x=>x.n>=3?r0(x.avg):null),spanGaps:true,borderColor:acc2,backgroundColor:'transparent',borderDash:[5,4],borderWidth:2,pointBackgroundColor:acc2,pointRadius:3,pointHitRadius:12});
+    const lab=x=>[x.c,x.n>=MINC?`${r0(x.avg)} avg`:'too few yet'];
+    const TICKS=[10,30,60,85,100], top=Math.max(60,...byCat.filter(x=>x.n>=MINC).map(x=>x.avg),...(show30?by30.filter(x=>x.n>=3).map(x=>x.avg):[]));
+    const rmax=TICKS.find(v=>v>=top)||100;
+    chart('cRadar',{type:'radar',data:{labels:byCat.map(lab),datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
+        onClick:(e,els)=>{if(!els.length)return;const c=CATS[els[0].index];$('fCat').value=c;showView('hist');renderHist()},
+        onHover:(e,els)=>{e.native&&e.native.target&&(e.native.target.style.cursor=els.length?'pointer':'default')},
+        plugins:{legend:{display:show30,labels:{color:sub,boxWidth:14}},tooltip:{callbacks:{title:it=>byCat[it[0].dataIndex].c,
+          label:c=>{const x=(c.datasetIndex?by30:byCat)[c.dataIndex];return `${c.dataset.label}: ${c.raw} avg · ${x.n} answers`},footer:()=>'Tap to see these answers'}}},
+        scales:{r:{min:0,max:rmax,afterBuildTicks:s=>{s.ticks=TICKS.filter(v=>v<=rmax).map(v=>({value:v}))},
+          ticks:{display:true,backdropColor:'transparent',color:sub,font:{size:10},callback:v=>`${v} ${TIER[v]||''}`},grid:{color:grid},angleLines:{color:grid},pointLabels:{color:sub,font:{size:12}}}}}});
   } else kill('cRadar');
   if(gate('gCat',F,GATE.cat,'The category table'))
     $('catTable').innerHTML=`<table><tr><th>Category</th><th class="n">Answers</th><th class="n">Avg</th><th class="n">85+</th><th class="n">10 or less</th><th class="n">Misses</th></tr>`+
@@ -456,7 +494,7 @@ function roundRow(r,di,ri,prefix){
   const cls='';
   return `<tr><td class="n">${ri+1}</td><td>${esc(r.q)}</td><td>${esc(r.a)}${r.un?' <span class="pill">no match</span>':''}${r.picks!=null?` <span class="muted">· ${r.picks.toLocaleString('en')} picks</span>`:''}</td><td class="n" style="color:${TC[r.p]||'inherit'};font-weight:600">${r.p}</td>
   <td><div class="catc">${r.chk?`<button type="button" class="pill chkok" data-k="${prefix}" data-d="${di}" data-r="${ri}" title="Category is right: keep it">check · ✓ OK</button>`:''}<select data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="cat">${CATS.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></div></td>
-  <td><input type="checkbox" data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="pl"${r.pl?' checked':''} title="Polish answer"></td></tr>`;
+  <td><input type="checkbox" data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="pl"${r.pl?' checked':''} title="Polish answer">${r.plq?`<button type="button" class="pill plq" data-k="${prefix}" data-d="${di}" data-r="${ri}" title="Looks Polish: tap to tag it">Polish?</button>`:''}</td></tr>`;
 }
 const roundCols='<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>';
 const roundHead=roundCols+`<tr><th class="n">#</th><th>Question</th><th>Answer</th><th class="n">Pts</th><th>Category</th><th>PL</th></tr>`;
@@ -478,7 +516,7 @@ $('btnParse').onclick=()=>{
   $('btnDiscard').onclick=()=>$('btnClear').click();
   $('preview').scrollIntoView({block:'start',behavior:'smooth'});
   $('btnSave').onclick=()=>{
-    for(const d of pending){store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}
+    for(const d of pending){d.rounds.forEach(r=>delete r.plq);store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}
     save();if(IS_SITE)askPersist();alertMsg('parseMsg',`Saved ${pending.length} day${pending.length>1?'s':''}.`,false);
     pending=[];$('preview').innerHTML='';$('paste').value='';prefillQuick();renderAll();
   };
@@ -490,11 +528,12 @@ document.addEventListener('change',e=>{
   const list=t.dataset.k==='p'?pending:null;
   const day=list?list[+t.dataset.d]:store.days.find(d=>d.day===+t.dataset.d);
   if(!day)return; const r=day.rounds[+t.dataset.r];
-  if(t.dataset.f==='cat'){r.cat=t.value;clearChk(t,day,r)} else r.pl=t.checked;
+  if(t.dataset.f==='cat'){r.cat=t.value;clearChk(t,day,r)} else {r.pl=t.checked;delete r.plq;const q=t.parentNode.querySelector('.plq');if(q)q.remove()}
   if(!list){save();renderDash()}
 });
 function clearChk(el,day,r){delete r.chk;const det=el.closest('details'),b=el.closest('td').querySelector('.chkok');if(b)b.remove();
   if(det&&!day.rounds.some(x=>x.chk)){const s=[...det.querySelectorAll('summary .pill')].find(x=>x.textContent==='category check');if(s)s.remove()}}
+document.addEventListener('click',e=>{const q=e.target.closest('.plq');if(!q)return;const day=pending[+q.dataset.d];if(!day)return;const r=day.rounds[+q.dataset.r];r.pl=true;delete r.plq;const cb=q.parentNode.querySelector('input[data-f="pl"]');if(cb)cb.checked=true;q.remove()});
 document.addEventListener('click',e=>{
   const t=e.target.closest('.chkok');if(!t)return;
   const list=t.dataset.k==='p'?pending:null;
@@ -672,7 +711,7 @@ function download(name,text,type){if(DL){DL.save({filename:name,data:text}).catc
 $('btnExport').onclick=()=>{download(bkName(),JSON.stringify(store),'application/json');markBackup();alertMsg('dataMsg','Backup downloaded.',false)};
 $('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store));markBackup();alertMsg('dataMsg','Backup copied. Paste it into a text file to keep it, or into Restore from text.',false)}catch(_){alertMsg('dataMsg','Copying was blocked by the browser. Use Export backup instead.',true)}};
 $('btnPasteRestore').onclick=()=>{try{const d=JSON.parse($('restoreText').value);if(!Array.isArray(d.days))throw 0;
-  const map=new Map(store.days.map(x=>[x.day,x]));const ok=d.days.map(normDay).filter(Boolean);if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
+  const map=new Map(store.days.map(x=>[x.day,x]));const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
   store.days=[...map.values()];save();renderAll();$('restoreText').value='';alertMsg('dataMsg',`Restored ${ok.length} days (merged with what was here).`,false)}
   catch(_){alertMsg('dataMsg','That text is not a Krillion tracker backup.',true)}};
 $('btnCsv').onclick=()=>{
@@ -683,13 +722,13 @@ $('btnCsv').onclick=()=>{
 $('fileImport').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.days))throw 0;
-      const map=new Map(store.days.map(x=>[x.day,x]));const ok=d.days.map(normDay).filter(Boolean);if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
+      const map=new Map(store.days.map(x=>[x.day,x]));const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
       store.days=[...map.values()];save();renderAll();alertMsg('dataMsg',`Imported ${ok.length} days (merged with what was here).`,false)}
     catch(_){alertMsg('dataMsg','That file is not a Krillion tracker backup.',true)}e.target.value=''};
   rd.readAsText(f);
 };
 $('btnReset').onclick=e=>{const b=e.target;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to reset';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete all data'},4000);return}
-  store={v:1,days:seed()};save();renderAll();b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
+  store={v:DATA_V,days:seed()};save();renderAll();b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
 
 /* ---------- nav ---------- */
 const views=['dash','add','hist','data','day'];

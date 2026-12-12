@@ -14,6 +14,10 @@ New cards, a smoother paste and many more fun stats.
 - New fun stats (journey, form, calendar, tiers, categories, questions, Polish answers, depth), merged with similar existing ones
 - Stats about change say whether you went up or down, plus "Since you last checked", which compares with what the app saw before your latest dives
 - Fresher sets: a new set each day and after each dive, stats you haven't seen lately first, themes mixed, stats about the latest dive favoured on the day you add it
+- New category "People & society" (jobs, government, religion, mythology, holidays, famous people). Saved data and backups from any earlier version are converted automatically: matching "Everyday & general" answers move over, nothing else changes
+- Category guessing learns from you: the same question gets the category you gave it before, and words from questions you re-categorised count next time
+- Polish tag: also set when the answer or question mentions Poland or Polish, or when you tagged the same answer before; Polish-looking spellings get a one-tap "Polish?" suggestion
+- Skill web: last 30 days drawn over all time, rings at the tier values, tap a category to open its answers in History
 
 ## 1.2.0 (12 December 2026)
 
