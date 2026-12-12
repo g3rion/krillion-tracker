@@ -147,7 +147,7 @@ function renderDash(){
   if(empty){$('hdr').textContent='';Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k]});return}
   const N=days.length, F=full.length;
   $('hdr').textContent=`${N} day${N>1?'s':''} · #${days[0].day}–#${days.at(-1).day}`;
-  renderReminder(days); renderMonth(days);
+  renderReminder(days); renderBkReminder(days); renderMonth(days);
   const grid=css('--line'), sub=css('--sub'), acc=css('--acc'), acc2=css('--acc2');
   const avgAll=mean(R.map(r=>r.p));
   const stat=(name,arr)=>({c:name,n:arr.length,avg:mean(arr.map(r=>r.p)),hi:arr.filter(r=>r.p>=85).length,lo:arr.filter(r=>r.p<=10).length,z:arr.filter(r=>r.p===0).length});
@@ -210,6 +210,18 @@ function renderDash(){
       layout:{padding:{right:92}},plugins:{legend:{display:ds.length>1,labels:{color:sub}},tooltip:{callbacks:{title:it=>{const d=days[it[0].dataIndex];return `Day #${d.day} · ${fmtDate(d.day)}`},afterTitle:it=>bearing(it[0].chart.data.datasets[0].data[it[0].dataIndex]).n}}},
       scales:{x:{ticks:{color:sub,maxTicksLimit:14},grid:{display:false}},y:{min:0,max:700,ticks:{color:sub,stepSize:100},grid:{color:grid}}}}});
   } else kill('cTrend');
+
+  // percentile per dive
+  const pd=days.filter(d=>d.pct!=null);
+  if(gate('gPct',pd.length,GATE.pct,'The percentile chart')){
+    const pv=pd.map(d=>d.pct);
+    const ds=[{label:'Better than',data:pv,borderColor:acc,backgroundColor:acc,borderWidth:1.5,pointRadius:pd.length>60?1.5:2.5,tension:0}];
+    if(pd.length>=7) ds.push({label:'7-dive average',data:pv.map((_,i)=>r0(mean(pv.slice(Math.max(0,i-6),i+1)))),borderColor:acc2,borderWidth:2.5,pointRadius:0,borderDash:[6,4],tension:.3});
+    chart('cPct',{type:'line',data:{labels:pd.map(d=>'#'+d.day),datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:ds.length>1,labels:{color:sub}},tooltip:{callbacks:{title:it=>{const d=pd[it[0].dataIndex];return `Day #${d.day} · ${fmtDate(d.day)}`},label:c=>`${c.dataset.label}: ${c.raw}% of players`}}},
+      scales:{x:{ticks:{color:sub,maxTicksLimit:10},grid:{display:false}},y:{min:0,max:100,ticks:{color:sub,stepSize:20,callback:v=>v+'%'},grid:{color:grid}}}}});
+  } else kill('cPct');
+  renderRecap(days); renderRecords(days,full,best,bestDays,pcts);
 
   // categories
   const byCat=CATS.map(c=>stat(c,R.filter(r=>r.cat===c)));
@@ -354,7 +366,7 @@ $('btnParse').onclick=()=>{
     `<div class="row" style="margin-top:14px"><button class="b" id="btnSave">Save ${days.length} day${days.length>1?'s':''}</button></div>`;
   $('btnSave').onclick=()=>{
     for(const d of pending){store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}
-    save();alertMsg('parseMsg',`Saved ${pending.length} day${pending.length>1?'s':''}.`,false);
+    save();if(IS_SITE)askPersist();alertMsg('parseMsg',`Saved ${pending.length} day${pending.length>1?'s':''}.`,false);
     pending=[];$('preview').innerHTML='';$('paste').value='';prefillQuick();renderAll();
   };
 };
@@ -425,6 +437,65 @@ $('histList').onclick=e=>{
   store.days=store.days.filter(d=>d.day!==+b.dataset.del);save();renderAll();
 };
 
+/* ---------- weekly recap and records ---------- */
+const weekStart=n=>n-((dateOf(n).getUTCDay()+6)%7);
+const fmtShort=n=>dateOf(n).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+function renderRecap(days){
+  const tn=todayNum(), ref=tn!=null?tn:days.at(-1).day, lastMon=weekStart(ref)-7;
+  const inW=m=>days.filter(d=>d.day>=m&&d.day<m+7), lw=inW(lastMon), pw=inW(lastMon-7);
+  $('gRecap').classList.toggle('hidden',!lw.length); if(!lw.length){$('recap').innerHTML='';return}
+  $('recapTitle').textContent=`Last week · ${fmtShort(lastMon)} – ${fmtShort(lastMon+6)}`;
+  const avg=mean(lw.map(d=>d.total)), top=Math.max(...lw.map(d=>d.total)), topD=lw.filter(d=>d.total===top).map(d=>'#'+d.day);
+  const rr=allRounds(lw.filter(d=>d.rounds&&d.rounds.length===7));
+  const li=[`Average <b>${r0(avg)}</b> per dive${pw.length?` (${deltaTxt(avg-mean(pw.map(d=>d.total)))} vs the week before)`:''}`,
+    `Best dive: <b>${top}</b> <span class="muted">(${topD.join(', ')})</span>`];
+  if(rr.length){const mp=Math.max(...rr.map(r=>r.p));if(mp>0){const r=rr.find(x=>x.p===mp);li.push(`Best catch: <b>${esc(r.a)}</b> for “${esc(r.q)}” <span class="muted">(${mp}, ${TIER[mp]})</span>`)}
+    const by=CATS.map(c=>{const a=rr.filter(r=>r.cat===c);return {c,n:a.length,avg:mean(a.map(r=>r.p))}}).filter(x=>x.n>=2).sort((a,b)=>b.avg-a.avg);
+    if(by.length>=2) li.push(`Strongest: <b>${esc(by[0].c)}</b> (${r0(by[0].avg)} avg) · Toughest: <b>${esc(by.at(-1).c)}</b> (${r0(by.at(-1).avg)} avg)`)}
+  $('recap').innerHTML=`<ul class="tight" style="margin:0">${li.map(x=>`<li>${x}</li>`).join('')}</ul>`}
+function renderRecords(days,full,best,bestDays,pcts){
+  if(!gate('gRec',days.length,5,'Personal records'))return;
+  const refs=a=>a.slice(-3).join(', ');
+  const rec=[['Best dive',best,refs(bestDays)]];
+  const most=t=>{const c=full.map(d=>({d,c:d.rounds.filter(r=>r.p>=t).length}));const m=c.length?Math.max(...c.map(x=>x.c)):0;return {m,ds:c.filter(x=>x.c===m).map(x=>'#'+x.d.day)}};
+  const a=most(85); if(a.m>0) rec.push(['Most Deep cuts or better in one dive',a.m,refs(a.ds)]);
+  const b=most(60); if(b.m>0) rec.push(['Most Rare or better in one dive',b.m,refs(b.ds)]);
+  let run=0,bestRun=0,end=null; days.forEach(d=>{run=d.total>=300?run+1:0;if(run>bestRun){bestRun=run;end=d.day}});
+  if(bestRun>=2) rec.push(['Longest run of 300+ scores',`${bestRun} dives`,`up to #${end}`]);
+  const wk=new Map(); days.forEach(d=>{const m=weekStart(d.day);if(!wk.has(m))wk.set(m,[]);wk.get(m).push(d.total)});
+  const wks=[...wk].filter(([,v])=>v.length>=3).map(([m,v])=>({m,avg:mean(v)})).sort((x,y)=>y.avg-x.avg);
+  if(wks.length) rec.push(['Best week (average)',r0(wks[0].avg),`week of ${fmtShort(wks[0].m)}`]);
+  if(pcts.length){const m=Math.max(...pcts);rec.push(['Best “better than”',m+'%',refs(days.filter(d=>d.pct===m).map(d=>'#'+d.day))])}
+  $('records').innerHTML=`<table><tr><th>Record</th><th class="n">Value</th><th>When</th></tr>${rec.map(([l,v,w])=>`<tr><td>${esc(l)}</td><td class="n"><b>${esc(v)}</b></td><td class="muted">${esc(w)}</td></tr>`).join('')}</table>`}
+
+/* ---------- share card ---------- */
+let shareFile=null;
+function drawShare(d){
+  const c=$('shareCanvas'),x=c.getContext('2d'),W=1080,H=1080,b=bearing(d.total);
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#103a62');g.addColorStop(1,'#04101f');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const F=(w,s)=>`${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+  x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle='#8fa6bd';x.font=F(700,40);x.fillText('TRACKRILL',80,120);
+  x.textAlign='right';x.font=F(600,40);x.fillText(`Day #${d.day}`,W-80,120);x.font=F(400,32);x.fillText(dateOf(d.day).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),W-80,166);
+  x.textAlign='center';x.fillStyle='#ffffff';x.font=F(800,230);x.fillText(String(d.total),W/2,450);
+  x.fillStyle='#b8c7d6';x.font=F(400,38);x.fillText(`points · ${(d.total*10).toLocaleString('en')} m deep`,W/2,515);
+  x.fillStyle=TC[b.t];x.font=F(700,66);x.fillText(b.n,W/2,610);
+  x.fillStyle='#b8c7d6';x.font=F(400,34);x.fillText(b.txt,W/2,662);
+  if(d.pct!=null){x.fillStyle='#ffffff';x.font=F(600,36);x.fillText(`Better than ${d.pct}% of players`,W/2,722)}
+  if(d.rounds&&d.rounds.length===7){const s=112,gap=20,x0=(W-(7*s+6*gap))/2,y0=790;
+    d.rounds.forEach((r,i)=>{const xx=x0+i*(s+gap);x.fillStyle=TC[r.p];x.beginPath();if(x.roundRect)x.roundRect(xx,y0,s,s,22);else x.rect(xx,y0,s,s);x.fill();
+      x.fillStyle=r.p===0?'#ffffff':'#0b1a2b';x.font=F(800,40);x.fillText(String(r.p),xx+s/2,y0+s/2+14)})}
+  else{x.fillStyle='#8fa6bd';x.font=F(400,34);x.fillText('Score only',W/2,850)}
+  x.fillStyle='#8fa6bd';x.font=F(400,30);x.fillText('Krillion daily dive · tracked with Trackrill',W/2,1010);
+}
+function openShare(d){drawShare(d);$('shareModal').classList.remove('hidden');$('shareMsg').textContent='';shareFile=null;$('shareGo').classList.add('hidden');
+  $('shareCanvas').toBlob(bl=>{if(!bl)return;shareFile=new File([bl],`trackrill-day-${d.day}.png`,{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[shareFile]}))$('shareGo').classList.remove('hidden')}catch(_){}},'image/png');
+  $('shareGo').onclick=async()=>{if(!shareFile)return;try{await navigator.share({files:[shareFile],text:`Krillion Day #${d.day}: ${d.total} (${bearing(d.total).n})`})}catch(e){if(!e||e.name!=='AbortError')alertMsg('shareMsg','Sharing didn’t work here. Use Download image instead.',true)}};
+  $('shareDl').onclick=()=>{if(!shareFile)return;const a=document.createElement('a');a.href=URL.createObjectURL(shareFile);a.download=shareFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};}
+$('shareClose').onclick=()=>$('shareModal').classList.add('hidden');
+$('shareModal').addEventListener('click',e=>{if(e.target.id==='shareModal')$('shareModal').classList.add('hidden')});
+$('latestShare').onclick=()=>{const f=sorted().filter(x=>x.rounds&&x.rounds.length===7);if(f.length)openShare(f.at(-1))};
+
 /* ---------- day view ---------- */
 let dayOpen=null, lastView='dash';
 function openDay(n){const cur=views.find(v=>!$('v-'+v).classList.contains('hidden'));if(cur&&cur!=='day')lastView=cur;dayOpen=n;showView('day')}
@@ -448,12 +519,12 @@ function renderDay(){
   const before=days.slice(0,i).reduce((a,x)=>a+x.total,0)*10, after=before+d.total*10;
   const passed=LANDMARKS.filter(l=>l.m>before&&l.m<=after).map(l=>l.n);
   const fk=x=>x>=1000?`${(x/1000).toLocaleString('en',{maximumFractionDigits:1})} km`:`${r0(x)} m`;
-  let h=`<div class="dv-head"><h2 style="font-size:20px;margin:0">Day #${d.day}</h2><span class="muted">${dateOf(d.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
+  let h=`<div class="dv-head"><h2 style="font-size:20px;margin:0">Day #${d.day}</h2><button class="o" id="dayShare" style="padding:4px 10px;font-size:13px">Share</button><span class="muted">${dateOf(d.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
     <p style="margin:10px 0 4px"><b style="font-size:34px">${d.total}</b> <b style="color:${TC[b.t]};font-size:18px">${b.n}</b> <span class="muted">${esc(b.txt)}</span></p>
     ${d.pct!=null?`<p style="margin:0 0 6px">Better than <b>${d.pct}%</b> of that day’s players${pOthers.length>=3?` <span class="muted">(you usually beat ${r0(mean(pOthers))}%)</span>`:''}</p>`:''}
     ${chips.length?`<p style="margin:0 0 6px">${chips.join(' <span class="muted">·</span> ')}</p>`:''}
     <p class="muted" style="margin:0 0 12px">Total depth after this dive: ${fk(after)}${passed.length?` · passed ${passed.map(esc).join(', ')}`:''}</p>`;
-  if(!d.rounds||d.rounds.length!==7){$('dayView').innerHTML=h+'<p class="muted">Only the score was logged for this day, so there are no answers to show.</p>';return}
+  if(!d.rounds||d.rounds.length!==7){$('dayView').innerHTML=h+'<p class="muted">Only the score was logged for this day, so there are no answers to show.</p>';$('dayShare').onclick=()=>openShare(d);return}
   const rs=d.rounds, hasPicks=rs.some(r=>r.picks!=null);
   const ca={};CATS.forEach(c=>{const a=R.filter(r=>r.cat===c&&r.day!==d.day);if(a.length>=MINC)ca[c]=mean(a.map(r=>r.p))});
   h+=`<p style="margin:0 0 10px">${[100,85,60,30,10,0].filter(t=>rs.some(r=>r.p===t)).map(t=>`${tierDot(t)}${rs.filter(r=>r.p===t).length}× ${TIER[t]}`).join(' &nbsp;')}</p>
@@ -463,15 +534,29 @@ function renderDay(){
       <td class="n" style="white-space:nowrap"><b style="color:${TC[r.p]}">${r.p}</b> <span class="muted">${TIER[r.p]}</span></td><td>${esc(r.cat)}</td>
       <td class="n">${dv==null?'<span class="muted">–</span>':sign(r0(dv))}</td>${hasPicks?`<td class="n">${r.picks!=null?r.picks.toLocaleString('en'):'–'}</td>`:''}</tr>`}).join('')}</table></div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">“vs your usual” compares each answer with your average in that category on other days${Object.keys(ca).length<CATS.length?'; – means too few questions in that category yet':''}.</p>`;
-  $('dayView').innerHTML=h;
+  $('dayView').innerHTML=h;$('dayShare').onclick=()=>openShare(d);
 }
 
 /* ---------- backup ---------- */
+const BK_KEY=KEY+'-lastbackup';
+function lastBackup(){try{const v=+localStorage.getItem(BK_KEY);return v>0?v:null}catch(_){return null}}
+function agoTxt(ms){const n=Math.floor((Date.now()-ms)/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'}
+function renderBackupInfo(){const t=lastBackup();$('backupInfo').textContent=t?`Last backup: ${agoTxt(t)}.`:'No backup made in this browser yet.'}
+function markBackup(){try{localStorage.setItem(BK_KEY,String(Date.now()))}catch(_){}renderBackupInfo();$('bkReminder').innerHTML=''}
+function renderBkReminder(days){const el=$('bkReminder'),t=lastBackup(),due=days.length>=10&&(!t||Date.now()-t>14*864e5);
+  el.innerHTML=due?`<div class="banner"><span>${t?`Your last backup was ${agoTxt(t)}.`:'You haven’t made a backup yet.'} A backup keeps your dives safe if this browser’s data is cleared.</span><button class="o" id="goBackup" style="padding:4px 10px">Back up now</button></div>`:'';
+  if(due)$('goBackup').onclick=()=>showView('data')}
+const bkName=()=>`krillion-backup-${new Date().toISOString().slice(0,10)}.json`;
+function bkFile(){for(const type of ['application/json','text/plain']){try{const f=new File([JSON.stringify(store)],bkName(),{type});if(navigator.canShare&&navigator.canShare({files:[f]}))return f}catch(_){}}return null}
+if(bkFile())$('btnShareBackup').classList.remove('hidden');
+$('btnShareBackup').onclick=async()=>{const f=bkFile();if(!f)return;try{await navigator.share({files:[f],title:'Trackrill backup'});markBackup();alertMsg('dataMsg','Backup shared. Keep the file somewhere safe, like Files or Drive.',false)}catch(e){if(e&&e.name==='AbortError')return;alertMsg('dataMsg','Sharing didn’t work here. Use Export backup instead.',true)}};
+async function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(_){}}
+
 let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(_){}
 function download(name,text,type){if(DL){DL.save({filename:name,data:text}).catch(()=>alertMsg('dataMsg','The download was cancelled or blocked. Use Copy backup instead.',true));return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-$('btnExport').onclick=()=>{download(`krillion-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(store),'application/json');alertMsg('dataMsg','Backup downloaded.',false)};
-$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store));alertMsg('dataMsg','Backup copied. Paste it into a text file to keep it, or into Restore from text.',false)}catch(_){alertMsg('dataMsg','Copying was blocked by the browser. Use Export backup instead.',true)}};
+$('btnExport').onclick=()=>{download(bkName(),JSON.stringify(store),'application/json');markBackup();alertMsg('dataMsg','Backup downloaded.',false)};
+$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store));markBackup();alertMsg('dataMsg','Backup copied. Paste it into a text file to keep it, or into Restore from text.',false)}catch(_){alertMsg('dataMsg','Copying was blocked by the browser. Use Export backup instead.',true)}};
 $('btnPasteRestore').onclick=()=>{try{const d=JSON.parse($('restoreText').value);if(!Array.isArray(d.days))throw 0;
   const map=new Map(store.days.map(x=>[x.day,x]));const ok=d.days.map(normDay).filter(Boolean);if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
   store.days=[...map.values()];save();renderAll();$('restoreText').value='';alertMsg('dataMsg',`Restored ${ok.length} days (merged with what was here).`,false)}
@@ -546,6 +631,7 @@ if(IS_SITE){
     }).catch(()=>{});
   }
 }
+renderBackupInfo();
 prefillQuick();
 if(!window.Chart){document.querySelector('main').insertAdjacentHTML('afterbegin','<p class="err">Charts could not load. Reload the page to try again.</p>')}
 renderAll();

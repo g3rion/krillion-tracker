@@ -93,21 +93,33 @@ summary::-webkit-details-marker{display:none}
 </header>
 <main>
 <div id="updBar" class="banner hidden"><span>A new version is ready.</span><button class="b" id="btnUpd" style="padding:4px 10px">Reload</button></div>
-<div id="iosCard" class="banner hidden" style="flex-wrap:nowrap"><span style="flex:1;min-width:0">Install on your iPhone: in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="o" id="iosClose" style="padding:4px 10px;flex:none" aria-label="Dismiss">✕</button></div>
+<div id="iosCard" class="banner hidden" style="flex-wrap:nowrap"><span style="flex:1;min-width:0">Install Trackrill so your dives stay safe: Safari can clear a website’s data after 7 days without a visit. In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="o" id="iosClose" style="padding:4px 10px;flex:none" aria-label="Dismiss">✕</button></div>
+<div id="shareModal" class="modal hidden">
+  <div class="card modal-box" role="dialog" aria-modal="true" aria-label="Share card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Share card</h2><button class="o" id="shareClose" style="padding:4px 10px" aria-label="Close">✕</button></div>
+  <canvas id="shareCanvas" width="1080" height="1080" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto;border-radius:12px"></canvas>
+  <p class="muted" style="font-size:13px;margin:8px 0">No questions or answers on the card, so it won’t spoil the day for anyone.</p>
+  <div class="row"><button class="b hidden" id="shareGo">Share</button><button class="o" id="shareDl">Download image</button></div><div id="shareMsg" class="msg"></div></div>
+</div>
 <div id="calModal" class="modal hidden">
   <div class="card modal-box" id="gCal" role="dialog" aria-modal="true" aria-label="Calendar"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Calendar</h2><button class="o" id="calClose" style="padding:4px 10px;order:3" aria-label="Close calendar">✕</button><div class="row"><button class="o" id="calPrev" style="padding:4px 10px" aria-label="Previous month">←</button><b id="calTitle" style="min-width:120px;text-align:center"></b><button class="o" id="calNext" style="padding:4px 10px" aria-label="Next month">→</button></div></div><div id="calGrid"></div></div>
 </div>
 
 <section id="v-dash">
-  <div id="emptyMsg" class="hidden" style="padding:40px 0;text-align:center"><h2 style="font-size:20px;margin:0 0 8px">No dives yet</h2><p class="muted">Go to <b>Add day</b> and paste a Krillion results page (Ctrl+A, Ctrl+C on the results or archive page). The archive lets you add past days too.</p></div>
+  <div id="emptyMsg" class="hidden" style="padding:40px 0;text-align:center"><h2 style="font-size:20px;margin:0 0 8px">No dives yet</h2><p class="muted">Finish today’s dive on krillion.io, copy the whole results page, then go to <b>Add day</b>. Each day you add builds up your stats; no archive needed.</p></div>
   <div id="dashBody">
   <div id="reminder"></div>
+  <div id="bkReminder"></div>
   <div class="grid kpis" id="kpis"></div>
   <div class="grid two" style="margin-top:16px">
-    <div class="card" id="gLatest"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Latest dive</h2><button class="o" id="latestOpen" style="padding:4px 10px;font-size:13px">Full day view →</button></div><div class="gbody" id="latest"></div><div class="glock"></div></div>
+    <div class="card" id="gLatest"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Latest dive</h2><div class="row" style="gap:6px"><button class="o" id="latestShare" style="padding:4px 10px;font-size:13px">Share</button><button class="o" id="latestOpen" style="padding:4px 10px;font-size:13px">Full day view →</button></div></div><div class="gbody" id="latest"></div><div class="glock"></div></div>
     <div class="card" id="gDist"><h2>Your catch: how often each answer tier came up</h2><div class="gbody"><div class="chart" style="height:260px"><canvas id="cDist"></canvas></div></div><div class="glock"></div></div>
   </div>
   <div class="card" id="gTrend" style="margin-top:16px"><h2>Daily score<span id="trendSub"></span></h2><div class="gbody"><div class="chart" style="height:280px"><canvas id="cTrend"></canvas></div></div><div class="glock"></div></div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card" id="gPct"><h2>Better than X% of players, per dive</h2><div class="gbody"><div class="chart" style="height:240px"><canvas id="cPct"></canvas></div></div><div class="glock"></div></div>
+    <div class="card" id="gRecap"><h2 id="recapTitle">Last week</h2><div id="recap"></div></div>
+  </div>
+  <div class="card" id="gRec" style="margin-top:16px"><h2>Personal records</h2><div class="gbody tscroll" id="records"></div><div class="glock"></div></div>
   <div class="grid two" style="margin-top:16px">
     <div class="card" id="gRadar"><h2>Skill web: average points per answer, by category</h2><div class="gbody"><div class="chart"><canvas id="cRadar"></canvas></div></div><div class="glock"></div></div>
     <div class="card" id="gCat"><h2>Categories</h2><div class="gbody tscroll" id="catTable"></div><div class="glock"></div></div>
@@ -128,7 +140,7 @@ summary::-webkit-details-marker{display:none}
 <section id="v-add" class="hidden">
   <div class="card">
     <h2>Paste results</h2>
-    <p class="muted" style="margin-top:0">Copy the whole results or archive page (Ctrl+A, Ctrl+C) and paste it here. Several days at once are fine. Categories are guessed automatically; fix any wrong ones before saving.</p>
+    <p class="muted" style="margin-top:0">Copy the whole results page and paste it here, or tap <b>Paste from clipboard</b>. On a computer: Ctrl+A, then Ctrl+C. On a phone: press and hold on the page text, choose Select All, then Copy. Several days at once are fine. Categories are guessed automatically; fix any wrong ones before saving.</p>
     <textarea id="paste" placeholder="Paste the Krillion results page here..."></textarea>
     <div class="row" style="margin-top:10px"><button class="b hidden" id="btnClip">Paste from clipboard</button><button class="b" id="btnParse">Read pasted text</button><button class="o" id="btnClear">Clear</button></div>
     <div id="parseMsg" class="msg"></div>
@@ -185,6 +197,8 @@ summary::-webkit-details-marker{display:none}
       <label class="o" style="padding:7px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer">Import backup<input type="file" id="fileImport" accept=".json,application/json" class="hidden"></label>
       <button class="o" id="btnCsv">Export answers (.csv)</button>
     </div>
+    <button class="o hidden" id="btnShareBackup" style="margin-top:8px">Save backup (share)</button>
+    <p class="muted" id="backupInfo" style="margin:8px 0 0"></p>
     <div id="dataMsg" class="msg"></div>
     <details style="margin-top:12px;border:0"><summary class="muted">Restore from copied text</summary>
       <textarea id="restoreText" style="min-height:90px;margin-top:8px" placeholder="Paste a copied backup here"></textarea>

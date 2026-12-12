@@ -9,7 +9,7 @@ Not affiliated with Krillion.
 ## How it works
 
 1. Finish your daily dive on krillion.io.
-2. Select the whole results page and copy it (Ctrl+A, Ctrl+C, or Select All and Copy on a phone).
+2. Copy the whole results page. On a computer: Ctrl+A, then Ctrl+C. On a phone: press and hold on the page text, choose Select All, then Copy.
 3. In Trackrill, go to **Add day** and tap **Paste from clipboard**.
 4. Check the categories it guessed, fix any that are marked "check", and save.
 
@@ -21,6 +21,10 @@ You don't need a paid Krillion plan or its archive. Add each day right after you
 - **Latest dive:** your score with its bearing (Plankton to One in a krillion), best catches, and how the day compares to your usual.
 - **Your catch:** how often each answer tier came up (Miss, Plankton, Schooler, Rare, Deep cut, One in a krillion).
 - **Daily score trend** with a 7-day average and the bearing bands behind it.
+- **Better than X% of players** for every dive, so you can see how you compare over time.
+- **Last week:** a recap of the previous Monday to Sunday with your average, best dive, best catch, and strongest and toughest category.
+- **Personal records:** best dive, most Deep cuts in one dive, longest run of 300+ scores, best week and more.
+- **Share card:** an image of any dive (score, bearing and the tier of each round) to post in a chat. It shows no questions or answers, so it doesn't spoil the day.
 - **Skill web and categories:** average points per answer in Geography, Brands & tech, Entertainment, Sports, Food & drink, Nature & science, and Everyday & general.
 - **Question types:** where you score and where you struggle, including sub-topics and question formats.
 - **Questions that got away:** rounds that scored 0, split into "nothing typed" and "typed but not accepted".
@@ -40,7 +44,8 @@ You don't need a paid Krillion plan or its archive. Add each day right after you
 
 - Everything stays in your own browser on your own device. There are no accounts, no server and no tracking, and the app is set up so it can't send your data anywhere.
 - Data doesn't sync between devices or browsers. Use **Backup** to export a file or copy your data, and restore it on another device.
-- Clearing your browser data deletes your dives, so keep a backup.
+- Clearing your browser data deletes your dives, so keep a backup. Trackrill reminds you when your last backup is getting old, and on phones you can save a backup straight to Files or Drive.
+- On iPhone, install the app (Share, then Add to Home Screen). Safari can clear a website's data after 7 days without a visit, but installed apps keep theirs.
 
 ## Credits
 
