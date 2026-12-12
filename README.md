@@ -1,2 +1,47 @@
-# krillion-tracker
-A stat tracker basing on questions, results and answers for the krillion.io daily trivia game
+# Trackrill
+
+**Trackrill** is a stat tracker for [Krillion](https://krillion.io), the daily trivia dive where every round asks you to name something and the rarest valid answer scores the most. Krillion shows you one day at a time. Trackrill keeps all your dives together and turns them into stats, trends and fun facts, so you can see how deep you really go and which kinds of questions suit you.
+
+**Open it:** https://g3rion.github.io/krillion-tracker/
+
+Not affiliated with Krillion.
+
+## How it works
+
+1. Finish your daily dive on krillion.io.
+2. Select the whole results page and copy it (Ctrl+A, Ctrl+C, or Select All and Copy on a phone).
+3. In Trackrill, go to **Add day** and tap **Paste from clipboard**.
+4. Check the categories it guessed, fix any that are marked "check", and save.
+
+You don't need a paid Krillion plan or its archive. Add each day right after you play and your history builds up one dive at a time. If you do have archive access, you can paste past days too, several at once. If you'd rather not paste, you can log just the score.
+
+## What you get
+
+- **Dashboard:** days played, streak, average, best score, last 7 days, and how much better than other players you usually do.
+- **Latest dive:** your score with its bearing (Plankton to One in a krillion), best catches, and how the day compares to your usual.
+- **Your catch:** how often each answer tier came up (Miss, Plankton, Schooler, Rare, Deep cut, One in a krillion).
+- **Daily score trend** with a 7-day average and the bearing bands behind it.
+- **Skill web and categories:** average points per answer in Geography, Brands & tech, Entertainment, Sports, Food & drink, Nature & science, and Everyday & general.
+- **Question types:** where you score and where you struggle, including sub-topics and question formats.
+- **Questions that got away:** rounds that scored 0, split into "nothing typed" and "typed but not accepted".
+- **Month vs month** and **average by weekday**.
+- **Fun stats** that rotate: total depth with landmarks you've passed (Eiffel Tower, Mount Everest, the Mariana Trench and beyond), reused answers, most improved category and more.
+- **Calendar** with a full view of any day, and a **History** list with search and filters.
+- Stats unlock as you add more days, so nothing shows up before there's enough data to mean something.
+
+## The app
+
+- **Install it:** Chrome and Edge show an **Install app** button. On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**.
+- **Works offline** after the first visit.
+- **Light and dark themes**, and a layout that works on phones.
+- Updates arrive automatically. When a new version is ready, a **Reload** button appears.
+
+## Your data
+
+- Everything stays in your own browser on your own device. There are no accounts, no server and no tracking, and the app is set up so it can't send your data anywhere.
+- Data doesn't sync between devices or browsers. Use **Backup** to export a file or copy your data, and restore it on another device.
+- Clearing your browser data deletes your dives, so keep a backup.
+
+## Credits
+
+Charts by [Chart.js](https://www.chartjs.org) 4.4.1 (MIT License).
