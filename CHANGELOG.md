@@ -21,19 +21,31 @@ Trackrill moves from an HTML file to a website you can install as an app.
 
 ## 1.1.0 (7 December 2026)
 
-- Calendar with a full view for any day
-- Month vs month card and history filters
-- Category check after pasting and a "not logged yet" reminder
-- Phone layout and theme switch
+Includes the work first numbered 1.0.2.
+
+- Calendar behind the calendar icon, with a full view of any day (also from Latest dive and History)
+- Month vs month card
+- History filters: tier, category, Polish answers, needs category check
+- Category check after pasting
+- "Not logged yet" reminder for today's dive
+- Phone layout and theme switch (auto, dark, light)
 - Game colours and day bearing
-- Depth landmarks and a richer latest dive card
-- Stats that unlock as you add days, rotating fun stats
-- Copy and restore backup
+- Depth landmarks
+- Richer latest dive card
+- More fun stats
+- Version number and changelog in the Backup tab
 
 ## 1.0.1 (6 December 2026)
 
-- Tweaks after the first version
+- Latest dive card
+- First-run guide when there are no dives yet
+- Stats unlock as you add days
+- Rotating fun stats ("Show different stats")
+- Copy backup and restore from copied text
 
 ## 1.0.0 (6 December 2026)
 
-- First version: paste results, dashboard with skill web and score trend, history, backup
+- Paste the day's results, or log just the score
+- Dashboard: daily score trend with 7-day average, skill web, answer tiers, categories, sub-topics, question types, fun stats, questions that got away, average by weekday
+- History with search
+- Backup: export and import a file, CSV export of all answers

@@ -33,9 +33,9 @@ const guessCatInfo=q=>{for(const [c,r] of RULES) if(r.test(q)) return {cat:c,sur
 const guessCat=q=>guessCatInfo(q).cat;
 const APP_VERSION='1.2.0';
 const CHANGELOG=[['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; category check “✓ OK” button; aligned paste preview with Save first; bottom tabs on phones; fuller fun stats'],
- ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full view for any day; month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; stats that unlock as you add days; rotating fun stats; copy and restore backup'],
- ['1.0.1','6 Dec 2026','Tweaks after the first version'],
- ['1.0.0','6 Dec 2026','First version: paste results, dashboard with skill web and score trend, history, backup']];
+ ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
+ ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
+ ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
 function normDay(d){if(!d||typeof d.day!=='number'||!isFinite(d.day)||typeof d.total!=='number'||!isFinite(d.total))return null;
   const rounds=Array.isArray(d.rounds)?d.rounds.filter(r=>r&&typeof r==='object').map(r=>({q:String(r.q??''),a:String(r.a??''),p:[0,10,30,60,85,100].includes(+r.p)?+r.p:0,picks:Number.isFinite(r.picks)?r.picks:null,un:!!r.un,cat:CATS.includes(r.cat)?r.cat:guessCat(String(r.q??'')),pl:!!r.pl,...(r.chk?{chk:true}:{})})):[];
   return {day:Math.round(d.day),total:Math.max(0,Math.round(d.total)),pct:Number.isFinite(d.pct)?d.pct:null,rounds:rounds.length===7?rounds:[]}}
