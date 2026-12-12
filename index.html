@@ -29,6 +29,19 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
 .banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:16px;border:1px solid var(--acc);border-radius:10px;background:var(--chip)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:70px 12px 20px;z-index:30;overflow:auto}
 .modal.hidden{display:none}
+/* motion: short fades, off when the system asks for reduced motion */
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+ .banner,.msg:not(:empty){animation:fadeUp .22s ease-out}
+ .modal{animation:fadeIn .18s ease-out}.modal .modal-box{animation:popIn .22s ease-out}
+ .modal.closing{animation:fadeIn .15s ease-in reverse forwards}.modal.closing .modal-box{animation:popIn .15s ease-in reverse forwards}
+ .fading{animation:fadeIn .15s ease-in reverse forwards}
+ .viewin{animation:fadeIn .16s ease-out}
+ #curio ul.swap{animation:fadeUp .25s ease-out}
+}
+
 .modal-box{max-width:780px;width:100%}
 .cal .c.has{cursor:pointer}.cal .c.has:hover,.cal .c.has:focus{outline:2px solid var(--acc);outline-offset:1px}
 .dv-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}

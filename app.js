@@ -71,7 +71,13 @@ let saveWarned=false;
 if(store._mig){delete store._mig;save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){if(!saveWarned){saveWarned=true;alertMsg('dataMsg','Could not save in this browser. Use Export backup to keep your data.',true)}}}
 function sorted(){return [...store.days].sort((a,b)=>a.day-b.day)}
-function alertMsg(id,t,bad){const el=$(id);el.textContent=t;el.className='msg '+(bad?'err':'ok')}
+
+const REDUCED=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+// hide an element after a short fade (instant when reduced motion is on)
+function fadeHide(el,cls){if(!el||el.classList.contains('hidden'))return;if(REDUCED()){el.classList.add('hidden');return}
+  const k=cls||'fading';el.classList.add(k);setTimeout(()=>{el.classList.remove(k);el.classList.add('hidden')},150)}
+function replay(el,cls){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function alertMsg(id,t,bad){const el=$(id);el.textContent=t;el.className='msg '+(bad?'err':'ok');el.style.animation='none';void el.offsetWidth;el.style.animation=''}
 
 /* ---------- parsing ---------- */
 function parseText(t){
@@ -118,7 +124,13 @@ function allRounds(days){const o=[];for(const d of days)(d.rounds||[]).forEach((
 function streak(days){if(!days.length)return 0;let s=1;for(let i=days.length-1;i>0;i--){if(days[i].day-days[i-1].day===1)s++;else break}return s}
 
 const charts={};
-function chart(id,cfg){if(charts[id])charts[id].destroy();if(!window.Chart)return;Chart.defaults.animation=false;charts[id]=new Chart($(id),cfg)}
+function chart(id,cfg){if(charts[id])charts[id].destroy();if(!window.Chart)return;if(REDUCED())Chart.defaults.animation=false;else if(Chart.defaults.animation)Chart.defaults.animation.duration=0;if(!REDUCED())cfg.options=Object.assign({},cfg.options,{plugins:Object.assign({},cfg.options&&cfg.options.plugins,{tooltip:Object.assign({animation:{duration:160,easing:'easeOutQuad'}},cfg.options&&cfg.options.plugins&&cfg.options.plugins.tooltip)})});charts[id]=new Chart($(id),cfg)}
+// bar charts: hovering or tapping an axis label below a bar shows that bar's tooltip too
+const labelHover={id:'labelHover',afterEvent(c,args){const e=args.event,a=c.chartArea;if(c.config.type!=='bar'||!c.scales.x)return;
+  if(e.type==='mouseout'){return}if(e.y<=a.bottom||e.x<a.left||e.x>a.right)return;
+  const i=c.scales.x.getValueForPixel(e.x);if(i==null||i<0||i>=c.data.labels.length)return;
+  const act=c.data.datasets.map((d,di)=>({datasetIndex:di,index:i}));c.tooltip.setActiveElements(act,{x:e.x,y:a.bottom});c.setActiveElements(act);args.changed=true}};
+if(window.Chart)Chart.register(labelHover);
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 
 const GATE={trend:3,avg7:7,dist:1,radar:5,cat:5,sw:10,sub:10,halves:14,week:21,pct:3};
@@ -138,8 +150,8 @@ function renderReminder(days){const tn=todayNum(),el=$('reminder');
   el.innerHTML=`<div class="banner"><span>Today's dive <b>#${tn}</b> (${fmtDate(tn)}) isn't logged yet.</span><button class="o" id="goAdd" style="padding:4px 10px">Add it</button></div>`;
   $('goAdd').onclick=()=>document.querySelector('#nav button[data-v=add]').click()}
 function renderCal(days){
-  const map=new Map(days.map(d=>[d.day,d])); const first=ymOf(days[0].day), last=ymOf(days.at(-1).day);
-  if(calYM==null||calYM<first||calYM>last) calYM=last;
+  const map=new Map(days.map(d=>[d.day,d])); const tn0=todayNum(), first=ymOf(days[0].day), lastLogged=ymOf(days.at(-1).day), last=Math.max(lastLogged,tn0!=null?ymOf(tn0):lastLogged);
+  if(calYM==null||calYM<first||calYM>last) calYM=lastLogged;
   const y=Math.floor(calYM/12), m=calYM%12;
   $('calTitle').textContent=`${MONTHS[m]} ${y}`; $('calPrev').disabled=calYM<=first; $('calNext').disabled=calYM>=last;
   const start=Date.UTC(y,m,1), dim=new Date(Date.UTC(y,m+1,0)).getUTCDate(), lead=new Date(start).getUTCDay();
@@ -225,7 +237,7 @@ function renderDash(){
   // catch chart
   const tiers=[0,10,30,60,85,100];
   if(gate('gDist',F,GATE.dist,'Your catch')) chart('cDist',{type:'bar',data:{labels:tiers.map(t=>t===100?['One in a','krillion','100 pts']:[TIER[t],t+' pts']),datasets:[{data:tiers.map(t=>R.filter(r=>r.p===t).length),backgroundColor:tiers.map(t=>TC[t]),borderRadius:4,maxBarThickness:40}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} answers (${r0(c.raw/R.length*100)}%)`}}},scales:{x:{ticks:{color:sub,maxRotation:0,autoSkip:false,callback:function(v,i){return this.chart.width<480?String(tiers[i]):this.chart.data.labels[i]}},grid:{display:false}},y:{ticks:{color:sub,precision:0},grid:{color:grid}}}}}); else kill('cDist');
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',axis:'x',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{title:it=>`${TIER[tiers[it[0].dataIndex]]} (${tiers[it[0].dataIndex]} pts)`,label:c=>`${c.raw} answer${c.raw===1?'':'s'} · ${pctTxt(c.raw/R.length*100)} of all`}}},scales:{x:{ticks:{color:sub,maxRotation:0,autoSkip:false,callback:function(v,i){return this.chart.width<480?String(tiers[i]):this.chart.data.labels[i]}},grid:{display:false}},y:{ticks:{color:sub,precision:0},grid:{color:grid}}}}}); else kill('cDist');
 
   // trend
   $('trendSub').textContent=N>=GATE.avg7?' and 7-day average':'';
@@ -323,7 +335,7 @@ function renderDash(){
   const upDown=(x,unit)=>{x=r0(x);return x>0?`${x}${unit} above`:x<0?`${-x}${unit} below`:'level with'};
   const mKey=n=>{const d=dateOf(n);return d.getUTCFullYear()*12+d.getUTCMonth()};
   const mName=n=>dateOf(n).toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'});
-  const last=days.at(-1), curM=mKey(last.day), mDays=days.filter(d=>mKey(d.day)===curM), mR=allRounds(mDays.filter(d=>d.rounds&&d.rounds.length===7));
+  const last=days.at(-1), TODAY=Math.max(todayNum()??last.day,last.day), curM=mKey(TODAY), mDays=days.filter(d=>mKey(d.day)===curM), mR=allRounds(mDays.filter(d=>d.rounds&&d.rounds.length===7));
   const sum=tot.reduce((a,b)=>a+b,0);
   const fk=x=>x>=1000?`${(x/1000).toLocaleString('en',{maximumFractionDigits:x>=1e5?0:1})} km`:`${r0(x)} m`;
   const lmText=m=>{const ref=[...LANDMARKS].reverse().find(l=>m>=l.m)||LANDMARKS[0];const times=m/ref.m, tt=times>=10?r0(times):times.toLocaleString('en',{maximumFractionDigits:1});
@@ -387,7 +399,7 @@ function renderDash(){
     if(c&&c===b)return `${c.n} is your best month yet: ${r0(c.v)} average (next best: ${s[1].n}, ${r0(s[1].v)}).`;
     if(c&&c===w)return `${c.n} is your toughest month so far: ${r0(c.v)} average. Your best is ${b.n} (${r0(b.v)}).`;
     return `Your best month so far: ${b.n}, ${r0(b.v)} average${c?`. This month: ${r0(c.v)}`:''}.`});
-  add('thisweek','cal',N>=3,3,()=>{const ws=last.day-((wdOf(last)+6)%7);if(last.day<todayNum()-6)return '';const a=days.filter(d=>d.day>=ws).map(d=>d.total),b=days.filter(d=>d.day>=ws-7&&d.day<ws).map(d=>d.total);
+  add('thisweek','cal',N>=3,3,()=>{const ws=TODAY-((dateOf(TODAY).getUTCDay()+6)%7);const a=days.filter(d=>d.day>=ws).map(d=>d.total),b=days.filter(d=>d.day>=ws-7&&d.day<ws).map(d=>d.total);
     if(!a.length||b.length<2)return '';const d=mean(a)-mean(b);return `This week so far: ${r0(mean(a))} average, ${Math.abs(d)<1?'level with':upDown(d,'')} last week (${r0(mean(b))}).`},true);
   add('monthago','cal',N>=10,10,()=>{const dt=dateOf(last.day),pv=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()-1,dt.getUTCDate()),n=last.day-Math.round((dt-pv)/864e5),o=days.find(d=>d.day===n);
     if(!o)return '';const d=last.total-o.total;return `A month ago, on #${o.day}, you scored ${o.total}. Latest: ${last.total} (${d===0?'the same':d>0?`${d} higher`:`${-d} lower`}).`},true);
@@ -414,7 +426,7 @@ function renderDash(){
 
   // categories
   add('catmonth','cat',mR.length>=21,null,()=>{const by=CATS.map(c=>stat(c,mR.filter(r=>r.cat===c))).filter(x=>x.n>=3).sort((a,b)=>b.avg-a.avg);
-    if(by.length<2||r0(by[0].avg)===r0(by.at(-1).avg))return '';return `${mName(last.day)}'s best category so far: ${esc(by[0].c)} (${r0(by[0].avg)} avg). Toughest: ${esc(by.at(-1).c)} (${r0(by.at(-1).avg)}).`});
+    if(by.length<2||r0(by[0].avg)===r0(by.at(-1).avg))return '';return `${mName(TODAY)}'s best category so far: ${esc(by[0].c)} (${r0(by[0].avg)} avg). Toughest: ${esc(by.at(-1).c)} (${r0(by.at(-1).avg)}).`});
   add('steady','cat',F>=10,10,()=>{const by=CATS.map(c=>{const a=R.filter(r=>r.cat===c).map(r=>r.p);return {c,n:a.length,s:sd(a),avg:mean(a),lo:Math.min(...a),hi:Math.max(...a)}}).filter(x=>x.n>=8).sort((a,b)=>a.s-b.s);
     if(by.length<2)return '';const a=by[0],b=by.at(-1);return `Steadiest category: ${esc(a.c)}, where answers stay closest to the ${r0(a.avg)} average. Boom or bust: ${esc(b.c)}, anywhere from ${b.lo} to ${b.hi}.`});
   add('asks','cat',F>=5,5,()=>{const s=CATS.map(c=>[c,R.filter(r=>r.cat===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
@@ -469,19 +481,21 @@ function renderDash(){
     const out=[];for(const [lim,cap] of [[2,1],[2,2],[99,1],[99,2],[99,99]]){const gc={};out.forEach(f=>gc[f.g]=(gc[f.g]||0)+1);for(const f of pool){if(rank(f)>=lim)continue;if(out.length>=want)break;if(out.includes(f)||(gc[f.g]||0)>=cap)continue;out.push(f);gc[f.g]=(gc[f.g]||0)+1}}
     set={date:seed,n:N,ids:out.map(f=>f.id)};lsW(SETK,set);lsW(SEEN,seen);
   }
-  funNext=false;
+  const setChanged=!valid;funNext=false;
   const shown=set.ids.map(i=>fun.find(f=>f.id===i));
   $('btnRotate').classList.toggle('hidden',fun.length<=SHOW);
   const nextNeed=locked.filter(n=>n>F).sort((a,b)=>a-b)[0];
   const lockedCount=locked.length;
-  $('curio').innerHTML=`<ul class="tight">${shown.map(x=>`<li>${x.t}</li>`).join('')}</ul>`+
+  $('curio').innerHTML=`<ul class="tight${setChanged?' swap':''}">${shown.map(x=>`<li>${x.t}</li>`).join('')}</ul>`+
     (lockedCount?`<p class="muted" style="margin:10px 0 0">${lockedCount} more stat${lockedCount>1?'s':''} to unlock${nextNeed?`; the next one at ${nextNeed} days of answers`:' as your history grows'}.</p>`:'')+
     (fun.length>SHOW?`<p class="muted" style="margin:6px 0 0">${fun.length} stats in the pool. A new set comes each day and after each dive you add, starting with ones you haven't seen lately.</p>`:'');
 }
-function barOpts(sub,grid,lab){return {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} ${lab}`}}},scales:{x:{ticks:{color:sub},grid:{display:false}},y:{beginAtZero:true,ticks:{color:sub},grid:{color:grid}}}}}
+function barOpts(sub,grid,lab){return {responsive:true,maintainAspectRatio:false,interaction:{mode:'index',axis:'x',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} ${lab}`}}},scales:{x:{ticks:{color:sub},grid:{display:false}},y:{beginAtZero:true,ticks:{color:sub},grid:{color:grid}}}}}
 function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 function median(a){if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:r0((s[m-1]+s[m])/2)}
-function pc(a,b){return b?r0(a/b*100)+'%':'–'}
+// small shares get decimals so they never show as 0%: 0.25%, 3%, 41%
+function pctTxt(x){if(!(x>0))return '0%';if(x>=1)return r0(x)+'%';return (x>=0.1?x.toFixed(1):x.toPrecision(1)).replace(/\.?0+$/,'')+'%'}
+function pc(a,b){return b?pctTxt(a/b*100):'–'}
 function deltaTxt(x){x=r0(x);return (x>=0?'+':'')+x}
 function bestOf(a){return a.filter(x=>x.n>=5).sort((x,y)=>y.avg-x.avg)[0]||{c:'–',avg:0}}
 function worstOf(a){return a.filter(x=>x.n>=5).sort((x,y)=>x.avg-y.avg)[0]||{c:'–',avg:0}}
@@ -577,7 +591,7 @@ function openCal(){const days=sorted();$('calModal').classList.remove('hidden');
   if(!days.length){$('calTitle').textContent='';$('calPrev').disabled=$('calNext').disabled=true;$('calGrid').innerHTML='<p class="muted">No days logged yet. Add a day first.</p>'}
   else{const cur=views.find(v=>!$('v-'+v).classList.contains('hidden'));calYM=cur==='day'&&dayOpen!=null?ymOf(dayOpen):null;renderCal(days)}
   $('calClose').focus()}
-function closeCal(){$('calModal').classList.add('hidden')}
+function closeCal(){fadeHide($('calModal'),'closing')}
 $('btnCal').onclick=openCal; $('calClose').onclick=closeCal;
 $('calModal').onclick=e=>{if(e.target===$('calModal'))closeCal()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calModal').classList.contains('hidden'))closeCal()});
@@ -645,8 +659,8 @@ function openShare(d){drawShare(d);$('shareModal').classList.remove('hidden');$(
     try{if(navigator.canShare&&navigator.canShare({files:[shareFile]}))$('shareGo').classList.remove('hidden')}catch(_){}},'image/png');
   $('shareGo').onclick=async()=>{if(!shareFile)return;try{await navigator.share({files:[shareFile],text:`Krillion Day #${d.day}: ${d.total} (${bearing(d.total).n})`})}catch(e){if(!e||e.name!=='AbortError')alertMsg('shareMsg','Sharing didn’t work here. Use Download image instead.',true)}};
   $('shareDl').onclick=()=>{if(!shareFile)return;const a=document.createElement('a');a.href=URL.createObjectURL(shareFile);a.download=shareFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};}
-$('shareClose').onclick=()=>$('shareModal').classList.add('hidden');
-$('shareModal').addEventListener('click',e=>{if(e.target.id==='shareModal')$('shareModal').classList.add('hidden')});
+$('shareClose').onclick=()=>fadeHide($('shareModal'),'closing');
+$('shareModal').addEventListener('click',e=>{if(e.target.id==='shareModal')fadeHide($('shareModal'),'closing')});
 $('latestShare').onclick=()=>{const f=sorted().filter(x=>x.rounds&&x.rounds.length===7);if(f.length)openShare(f.at(-1))};
 
 /* ---------- day view ---------- */
@@ -735,7 +749,7 @@ const views=['dash','add','hist','data','day'];
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   showView(b.dataset.v);};
-function showView(v){views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
+function showView(v){views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));replay($('v-'+v),'viewin');
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   if(v==='dash')renderDash(); if(v==='hist')renderHist(); if(v==='day')renderDay(); window.scrollTo(0,0)}
 function renderAll(){renderDash();renderHist();if(!$('v-day').classList.contains('hidden'))renderDay()}
@@ -772,7 +786,7 @@ if(IS_SITE){
   const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let closed=false;try{closed=localStorage.getItem(IOS_KEY)==='1'}catch(_){}
   if(isIOS&&!standalone&&!closed)$('iosCard').classList.remove('hidden');
-  $('iosClose').onclick=()=>{$('iosCard').classList.add('hidden');try{localStorage.setItem(IOS_KEY,'1')}catch(_){}};
+  $('iosClose').onclick=()=>{fadeHide($('iosCard'));try{localStorage.setItem(IOS_KEY,'1')}catch(_){}};
   if('serviceWorker' in navigator){
     let reloading=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});

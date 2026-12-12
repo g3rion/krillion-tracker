@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Dates: month stats ("this month", category of the month) and "This week so far" follow today's date, not the date of your last dive, so on 1 January nothing from December is called "this month"
+- Calendar can move on to the current month even before you've logged a dive in it
+- "Your catch" chart: clearer pop-up ("One in a krillion (100 pts) · 1 answer · 0.3% of all"), hovering anywhere over a column or its label opens it, and shares under 1% show decimals instead of 0%
+- Smooth fades for pop-ups, the calendar and share card, banners, messages, tab switches, chart pop-ups and new fun stat sets (off when your phone asks for reduced motion)
+
 ## 1.3.0 (12 December 2026)
 
 New cards, a smoother paste and many more fun stats.
