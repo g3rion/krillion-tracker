@@ -2,7 +2,7 @@
 
 **Trackrill** is a stat tracker for [Krillion](https://krillion.io), the daily trivia dive where every round asks you to name something and the rarest valid answer scores the most. Krillion shows you one day at a time. Trackrill keeps all your dives together and turns them into stats, trends and fun facts, so you can see how deep you really go and which kinds of questions suit you.
 
-**Open it:** https://g3rion.github.io/krillion-tracker/
+**Open it:** https://g3rion.github.io/trackrill-krillion-tracker/
 
 Not affiliated with Krillion.
 

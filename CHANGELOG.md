@@ -23,7 +23,7 @@ New cards, a smoother paste and many more fun stats.
 
 Trackrill moves from an HTML file to a website you can install as an app.
 
-- Hosted on GitHub Pages at https://g3rion.github.io/krillion-tracker/
+- Hosted on GitHub Pages at https://g3rion.github.io/trackrill-krillion-tracker/
 - Installable: Install button in Chrome and Edge, Add to Home Screen on iPhone
 - Works offline after the first visit and updates itself, with a Reload banner when a new version is ready
 - Strict security setup: no data leaves your browser, Chart.js served from the site
