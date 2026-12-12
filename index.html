@@ -17,7 +17,7 @@
 :root[data-mode=dark]{color-scheme:dark;--bg:#111318;--card:#1a1d23;--ink:#eee;--sub:#a3a3a3;--mut:#7d7d7d;--line:#2c3038;--acc:#4a98f0;--acc2:#ee7a3a;--good:#2bbf48;--bad:#ef6464;--chip:#1f2a3a}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line)}
 header h1{font-size:18px;font-weight:600;margin:0 12px 0 0}
 nav button{background:none;border:0;padding:8px 12px;border-radius:8px;color:var(--sub);font:inherit;cursor:pointer}
 nav button.on{background:var(--chip);color:var(--acc);font-weight:600}
@@ -75,6 +75,24 @@ summary::-webkit-details-marker{display:none}
 .lock{padding:22px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--sub);text-align:center;font-size:14px}
 .lock b{color:var(--ink)}
 .bar{height:6px;background:var(--line);border-radius:3px;margin:10px auto 0;max-width:240px}.bar>i{display:block;height:100%;background:var(--acc);border-radius:3px}
+table.pv{table-layout:fixed;min-width:640px}
+table.pv col.c1{width:34px}table.pv col.c3{width:28%}table.pv col.c4{width:52px}table.pv col.c5{width:200px}table.pv col.c6{width:44px}
+table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.catc select{order:-1}table.pv select{max-width:100%}
+.savebar{position:sticky;top:0;z-index:4;background:var(--card);padding:10px 0;margin-top:12px;border-bottom:1px solid var(--line)}
+#curio ul{columns:2;column-gap:32px}#curio li{break-inside:avoid;margin-bottom:6px}
+@media (max-width:700px){
+ #nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ #nav button{flex:1;font-size:14px;padding:10px 4px}
+ body{padding-bottom:72px}
+ #curio ul{columns:1}
+ table.pv{min-width:0}table.pv,table.pv tbody{display:block}table.pv colgroup,table.pv tr:first-child{display:none}
+ table.pv tr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+ table.pv td{border:0;padding:0}
+ table.pv td:nth-child(1){grid-column:1;grid-row:1}table.pv td:nth-child(2){grid-column:2/4;grid-row:1}
+ table.pv td:nth-child(3){grid-column:2;grid-row:2;font-weight:600}table.pv td:nth-child(4){grid-column:3;grid-row:2;text-align:right}
+ table.pv td:nth-child(5){grid-column:2;grid-row:3}table.pv td:nth-child(6){grid-column:3;grid-row:3;text-align:right;white-space:nowrap}
+ table.pv td:nth-child(6)::before{content:'PL ';color:var(--sub);font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -125,10 +143,8 @@ summary::-webkit-details-marker{display:none}
     <div class="card" id="gCat"><h2>Categories</h2><div class="gbody tscroll" id="catTable"></div><div class="glock"></div></div>
   </div>
   <div class="card" id="gSw" style="margin-top:16px"><h2>Question types: where you score and where you struggle</h2><div class="gbody" id="sw"></div><div class="glock"></div></div>
-  <div class="grid two" style="margin-top:16px">
-    <div class="card" id="gFun"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Fun stats</h2><button class="o" id="btnRotate" style="padding:4px 10px;font-size:13px">Show different stats</button></div><div id="curio"></div></div>
-    <div class="card" id="gAway"><h2>Questions that got away (0 points)</h2><div class="gbody" id="away"></div><div class="glock"></div></div>
-  </div>
+  <div class="card" id="gFun" style="margin-top:16px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Fun stats</h2><button class="o" id="btnRotate" style="padding:4px 10px;font-size:13px">Show different stats</button></div><div id="curio"></div></div>
+  <div class="card" id="gAway" style="margin-top:16px"><h2>Questions that got away (0 points)</h2><div class="gbody" id="away"></div><div class="glock"></div></div>
   <div class="grid two" style="margin-top:16px">
     <div class="card" id="gMonth"><h2 id="monthTitle">Month vs month</h2><div class="gbody tscroll" id="monthBody"></div><div class="glock"></div></div>
     <div class="card" id="gWeek"><h2>Average by weekday</h2><div class="gbody"><div class="chart" style="height:240px"><canvas id="cWeek"></canvas></div></div><div class="glock"></div></div>
@@ -140,7 +156,7 @@ summary::-webkit-details-marker{display:none}
 <section id="v-add" class="hidden">
   <div class="card">
     <h2>Paste results</h2>
-    <p class="muted" style="margin-top:0">Copy the whole results page and paste it here, or tap <b>Paste from clipboard</b>. On a computer: Ctrl+A, then Ctrl+C. On a phone: press and hold on the page text, choose Select All, then Copy. Several days at once are fine. Categories are guessed automatically; fix any wrong ones before saving.</p>
+    <p class="muted" style="margin-top:0">Copy the whole results page and paste it here, or tap <b>Paste from clipboard</b> if you see it. It reads the page as soon as you paste. On a computer: Ctrl+A, then Ctrl+C. On a phone: press and hold on the page text, choose Select All, then Copy. Several days at once are fine. Categories are guessed automatically; fix any wrong ones before saving.</p>
     <textarea id="paste" placeholder="Paste the Krillion results page here..."></textarea>
     <div class="row" style="margin-top:10px"><button class="b hidden" id="btnClip">Paste from clipboard</button><button class="b" id="btnParse">Read pasted text</button><button class="o" id="btnClear">Clear</button></div>
     <div id="parseMsg" class="msg"></div>

@@ -281,7 +281,7 @@ function renderDash(){
   const add=(ok,need,fn)=>{if(ok){const t=fn();if(t)fun.push(t)}else if(need&&need>F)locked.push(need)};
   const worst=Math.min(...tot), worstDays=days.filter(d=>d.total===worst).map(d=>'#'+d.day);
   add(N>=2,2,()=>`Best day: ${best} (${bestDays.join(', ')}). Worst day: ${worst} (${worstDays.join(', ')}).`);
-  add(F>=1,1,()=>`Your catch so far: ${[100,85,60,30,10,0].map(t=>`${R.filter(r=>r.p===t).length}× ${TIER[t]}`).join(', ')}.`);
+  add(F>=1,1,()=>`Your catch so far: ${[100,85,60,30,10,0].filter(t=>R.some(r=>r.p===t)).map(t=>`${R.filter(r=>r.p===t).length}× ${TIER[t]}`).join(', ')}.`);
   add(F>=2,2,()=>{const t=full.map(d=>({d,c:d.rounds.filter(r=>r.p>=85).length})).sort((a,b)=>b.c-a.c)[0];return t.c?`Most deep cuts or better in one day: ${t.c}, on #${t.d.day} (${fmtDate(t.d.day)}).`:''});
   add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.every(r=>r.p>=60)).map(d=>'#'+d.day);return `Clean sheets (every round 60+): ${c.length}${c.length?` (${c.slice(-6).join(', ')})`:''}.`});
   add(F>=5,5,()=>`Days with no round at 10 or below: ${full.filter(d=>d.rounds.every(r=>r.p>10)).length} of ${F}.`);
@@ -319,9 +319,9 @@ function renderDash(){
   add(F>=5,5,()=>{const d=R.filter(r=>r.p>=85);if(d.length<3)return '';const g=seededShuffle(d,P3)[0];return `From your archive: “${esc(g.a)}” for “${esc(g.q)}”, ${g.p} points on #${g.day}. One of your ${d.length} deep cuts so far.`});
   add(F>=10,10,()=>{const c={};R.filter(r=>!r.un).forEach(r=>{const l=r.a.trim()[0];if(l&&/\p{L}/u.test(l)){const k=l.toUpperCase();c[k]=(c[k]||0)+1}});const s=Object.entries(c).sort((a,b)=>b[1]-a[1]);return s.length?`Your answers most often start with “${esc(s[0][0])}” (${s[0][1]} times), then “${esc(s[1]?.[0]||'')}”.`:''});
 
-  const SHOW=4, seed=Math.floor(Date.now()/864e5);
+  const SHOW=6, seed=Math.floor(Date.now()/864e5);
   const pages=Math.max(1,Math.ceil(fun.length/SHOW)), page=rotateSeed%pages;
-  const shown=fun.length>SHOW?seededShuffle(fun,seed).slice(Math.floor(page*fun.length/pages),Math.floor((page+1)*fun.length/pages)):fun;
+  const mix=seededShuffle(fun,seed), shown=fun.length>SHOW?Array.from({length:SHOW},(_,i)=>mix[(page*SHOW+i)%mix.length]):fun;
   $('btnRotate').classList.toggle('hidden',fun.length<=SHOW);
   const nextNeed=locked.filter(n=>n>F).sort((a,b)=>a-b)[0];
   const lockedCount=locked.length;
@@ -344,10 +344,11 @@ let pending=[];
 function roundRow(r,di,ri,prefix){
   const cls='';
   return `<tr><td class="n">${ri+1}</td><td>${esc(r.q)}</td><td>${esc(r.a)}${r.un?' <span class="pill">no match</span>':''}${r.picks!=null?` <span class="muted">· ${r.picks.toLocaleString('en')} picks</span>`:''}</td><td class="n" style="color:${TC[r.p]||'inherit'};font-weight:600">${r.p}</td>
-  <td>${r.chk?`<button type="button" class="pill chkok" data-k="${prefix}" data-d="${di}" data-r="${ri}" title="Category is right: keep it">check · ✓ OK</button>`:''}<select data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="cat">${CATS.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></td>
+  <td><div class="catc">${r.chk?`<button type="button" class="pill chkok" data-k="${prefix}" data-d="${di}" data-r="${ri}" title="Category is right: keep it">check · ✓ OK</button>`:''}<select data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="cat">${CATS.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></div></td>
   <td><input type="checkbox" data-k="${prefix}" data-d="${di}" data-r="${ri}" data-f="pl"${r.pl?' checked':''} title="Polish answer"></td></tr>`;
 }
-const roundHead=`<tr><th class="n">#</th><th>Question</th><th>Answer</th><th class="n">Pts</th><th>Category</th><th>PL</th></tr>`;
+const roundCols='<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>';
+const roundHead=roundCols+`<tr><th class="n">#</th><th>Question</th><th>Answer</th><th class="n">Pts</th><th>Category</th><th>PL</th></tr>`;
 $('btnParse').onclick=()=>{
   const {days,problems}=parseText($('paste').value);
   pending=days;
@@ -361,15 +362,17 @@ $('btnParse').onclick=()=>{
   const nchk=days.reduce((a,d)=>a+d.rounds.filter(r=>r.chk).length,0);
   if(nchk) m+=` ${nchk} question${nchk>1?'s':''} matched no category keyword and got “Everyday & general”; they're marked “check” below.`;
   alertMsg('parseMsg',m,problems.length>0);
-  $('preview').innerHTML=days.map((d,di)=>`<div style="margin-top:16px"><div class="row"><b>Day #${d.day}</b><span class="muted">${fmtDate(d.day)} · ${d.total} points${d.pct!=null?` · better than ${d.pct}%`:''}</span></div>
-    <div class="tscroll">${d.rounds.length?`<table style="margin-top:6px">${roundHead}${d.rounds.map((r,ri)=>roundRow(r,di,ri,'p')).join('')}</table>`:'<p class="muted" style="margin:6px 0 0">Score only: the answers were incomplete.</p>'}</div></div>`).join('')+
-    `<div class="row" style="margin-top:14px"><button class="b" id="btnSave">Save ${days.length} day${days.length>1?'s':''}</button></div>`;
+  $('preview').innerHTML=`<div class="row savebar"><button class="b" id="btnSave">Save ${days.length} day${days.length>1?'s':''}</button><button class="o" id="btnDiscard">Discard</button></div>`+days.map((d,di)=>`<div style="margin-top:16px"><div class="row"><b>Day #${d.day}</b><span class="muted">${fmtDate(d.day)} · ${d.total} points${d.pct!=null?` · better than ${d.pct}%`:''}</span></div>
+    <div class="tscroll">${d.rounds.length?`<table class="pv" style="margin-top:6px">${roundHead}${d.rounds.map((r,ri)=>roundRow(r,di,ri,'p')).join('')}</table>`:'<p class="muted" style="margin:6px 0 0">Score only: the answers were incomplete.</p>'}</div></div>`).join('');
+  $('btnDiscard').onclick=()=>$('btnClear').click();
+  $('preview').scrollIntoView({block:'start',behavior:'smooth'});
   $('btnSave').onclick=()=>{
     for(const d of pending){store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}
     save();if(IS_SITE)askPersist();alertMsg('parseMsg',`Saved ${pending.length} day${pending.length>1?'s':''}.`,false);
     pending=[];$('preview').innerHTML='';$('paste').value='';prefillQuick();renderAll();
   };
 };
+$('paste').addEventListener('paste',()=>setTimeout(()=>{if($('paste').value.trim())$('btnParse').click()},0));
 $('btnClear').onclick=()=>{$('paste').value='';$('preview').innerHTML='';$('parseMsg').textContent='';pending=[]};
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.dataset||!t.dataset.k)return;
@@ -410,7 +413,7 @@ function renderHist(){
   const nr=filt?days.reduce((a,d)=>a+d.rounds.filter(match).length,0):0;
   $('fCount').textContent=filt?`${nr} answer${nr===1?'':'s'} on ${days.length} day${days.length===1?'':'s'}`:'';
   $('histList').innerHTML=days.length?days.map(d=>`<details${filt?' open':''}><summary><b style="min-width:60px">#${d.day}</b><span class="muted" style="min-width:110px">${fmtDate(d.day)}</span><b style="color:${TC[bearing(d.total).t]}">${d.total}</b>${d.pct!=null?`<span class="muted">better than ${d.pct}%</span>`:''}${d.rounds&&d.rounds.length?'':'<span class="pill">score only</span>'}${(d.rounds||[]).some(r=>r.chk)?'<span class="pill">category check</span>':''}</summary>
-    ${d.rounds&&d.rounds.length?`<div class="tscroll"><table style="margin:8px 0">${roundHead}${d.rounds.map((r,ri)=>(!filt||match(r))?roundRow(r,d.day,ri,'h'):'').join('')}</table></div>`:''}
+    ${d.rounds&&d.rounds.length?`<div class="tscroll"><table class="pv" style="margin:8px 0">${roundHead}${d.rounds.map((r,ri)=>(!filt||match(r))?roundRow(r,d.day,ri,'h'):'').join('')}</table></div>`:''}
     <div class="row" style="margin:4px 0 8px"><button class="o" data-open="${d.day}">Open day view</button><button class="o danger" data-del="${d.day}">Delete day #${d.day}</button></div></details>`).join(''):'<p class="muted">Nothing found.</p>';
 }
 $('fTier').innerHTML+= [100,85,60,30,10,0].map(x=>`<option value="${x}">${TIER[x]} (${x})</option>`).join('');
@@ -598,8 +601,8 @@ new MutationObserver(applyTheme).observe(document.documentElement,{attributes:tr
 applyTheme();
 $('verNo').textContent=APP_VERSION;$('changelog').innerHTML=CHANGELOG.map(([v,dt,txt])=>`<li><b style="color:var(--ink)">${v}</b> <span class="muted">(${dt})</span>: ${esc(txt)}</li>`).join('');
 // Clipboard paste: one tap reads the copied results page and runs the normal parser.
-if(navigator.clipboard&&typeof navigator.clipboard.readText==='function'){
-  const bc=$('btnClip');bc.classList.remove('hidden');$('btnParse').className='o';
+if(navigator.clipboard&&typeof navigator.clipboard.readText==='function'&&navigator.permissions&&navigator.permissions.query){
+  const bc=$('btnClip');navigator.permissions.query({name:'clipboard-read'}).then(()=>{bc.classList.remove('hidden');$('btnParse').className='o'}).catch(()=>{});
   bc.onclick=async()=>{let txt='';
     try{txt=await navigator.clipboard.readText()}catch(_){alertMsg('parseMsg','The browser blocked clipboard access. Paste into the box above instead (Ctrl+V, or long-press and Paste).',true);return}
     if(!txt.trim()){alertMsg('parseMsg','The clipboard is empty. Copy the whole results page first.',true);return}
