@@ -280,14 +280,14 @@ function renderDash(){
   const fun=[], locked=[];
   const add=(ok,need,fn)=>{if(ok){const t=fn();if(t)fun.push(t)}else if(need&&need>F)locked.push(need)};
   const worst=Math.min(...tot), worstDays=days.filter(d=>d.total===worst).map(d=>'#'+d.day);
-  add(N>=2,2,()=>`Best day: ${best} (${bestDays.join(', ')}). Worst day: ${worst} (${worstDays.join(', ')}).`);
+  add(N>=2,2,()=>best>worst?`Best day: ${best} (${bestDays.slice(-4).join(', ')}). Worst day: ${worst} (${worstDays.slice(-4).join(', ')}).`:'');
   add(F>=1,1,()=>`Your catch so far: ${[100,85,60,30,10,0].filter(t=>R.some(r=>r.p===t)).map(t=>`${R.filter(r=>r.p===t).length}× ${TIER[t]}`).join(', ')}.`);
   add(F>=2,2,()=>{const t=full.map(d=>({d,c:d.rounds.filter(r=>r.p>=85).length})).sort((a,b)=>b.c-a.c)[0];return t.c?`Most deep cuts or better in one day: ${t.c}, on #${t.d.day} (${fmtDate(t.d.day)}).`:''});
-  add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.every(r=>r.p>=60)).map(d=>'#'+d.day);return `Clean sheets (every round 60+): ${c.length}${c.length?` (${c.slice(-6).join(', ')})`:''}.`});
-  add(F>=5,5,()=>`Days with no round at 10 or below: ${full.filter(d=>d.rounds.every(r=>r.p>10)).length} of ${F}.`);
-  add(F>=3,3,()=>`Longest streak of rounds at 60+ in a row: ${longest(R.map(r=>r.p),x=>x>=60)} (across days).`);
-  add(F>=3,3,()=>`Longest run of rounds without a miss: ${longest(R.map(r=>r.p),x=>x>0)}.`);
-  add(N>=7,7,()=>`Your days by bearing: ${[...BEAR].reverse().map(b=>`${tot.filter(x=>x>=b.lo&&x<=b.hi).length} ${b.n}`).join(', ')}.`);
+  add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.every(r=>r.p>=60)).map(d=>'#'+d.day);return c.length?`Clean sheets (every round 60+): ${c.length} (${c.slice(-6).join(', ')}).`:''});
+  add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.every(r=>r.p>10)).length;return c?`Days with no round at 10 or below: ${c} of ${F}.`:''});
+  add(F>=3,3,()=>{const l=longest(R.map(r=>r.p),x=>x>=60);return l>=2?`Longest streak of rounds at 60+ in a row: ${l} (across days).`:''});
+  add(F>=3,3,()=>{const l=longest(R.map(r=>r.p),x=>x>0);return l>=2?`Longest run of rounds without a miss: ${l}.`:''});
+  add(N>=7,7,()=>`Your days by bearing: ${[...BEAR].reverse().map(b=>[tot.filter(x=>x>=b.lo&&x<=b.hi).length,b.n]).filter(([n])=>n>0).map(([n,b])=>`${n} ${b}`).join(', ')}.`);
   add(N>=7,7,()=>{const l=longest(tot,x=>x>=251);return l>=2?`Longest run of Rare-or-deeper days (251+): ${l}.`:''});
   add(F>=3,3,()=>{const c={};R.forEach(r=>c[r.p]=(c[r.p]||0)+1);const t=+Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return `Your most common catch: ${TIER[t]} (${t} pts), ${pc(c[t],R.length)} of your answers.`});
   const az=[];R.forEach((r,i)=>{if(r.p===0&&R[i+1]&&R[i+1].rnd!==1)az.push(R[i+1].p)});
@@ -303,7 +303,7 @@ function renderDash(){
   add(R.filter(r=>r.pl).length>=8&&R.filter(r=>!r.pl).length>=8,null,()=>`Polish answers average ${r0(mean(R.filter(r=>r.pl).map(r=>r.p)))}, against ${r0(mean(R.filter(r=>!r.pl).map(r=>r.p)))} for the rest.`);
 
   // more unique stats
-  add(N>=1,1,()=>{const m=tot.reduce((a,b)=>a+b,0)*10, per=mean(tot)*10;
+  add(N>=1,1,()=>{const m=tot.reduce((a,b)=>a+b,0)*10, per=mean(tot)*10;if(!m)return '';
     const fk=x=>x>=1000?`${(x/1000).toLocaleString('en',{maximumFractionDigits:x>=1e5?0:1})} km`:`${r0(x)} m`;
     const ref=[...LANDMARKS].reverse().find(l=>m>=l.m)||LANDMARKS[0], next=LANDMARKS.find(l=>l.m>m);
     const times=m/ref.m, tt=times>=10?r0(times):times.toLocaleString('en',{maximumFractionDigits:1});
@@ -314,10 +314,10 @@ function renderDash(){
   add(N>=7,7,()=>{const sw=[];for(let i=1;i<N;i++)if(days[i].day-days[i-1].day===1)sw.push(Math.abs(tot[i]-tot[i-1]));return sw.length>=5?`Your score swings ${r0(mean(sw))} points from one day to the next on average; biggest jump ${Math.max(...sw)}.`:''});
   add(N>=7,7,()=>{let b=0,c=0;for(let i=1;i<N;i++){c=tot[i]>tot[i-1]?c+1:0;b=Math.max(b,c)}return b>=2?`Longest climb: ${b} days in a row each beating the one before.`:''});
   add(N>=14,14,()=>{const bad=mean(tot)-60,nx=[];for(let i=0;i<N-1;i++)if(tot[i]<bad&&days[i+1].day===days[i].day+1)nx.push(tot[i+1]);return nx.length>=4?`Bounce-back: after one of your weaker days (under ${r0(bad)}), the next day averages ${r0(mean(nx))} (${nx.length} times).`:''});
-  add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.some(r=>r.p>=85)).length;return `You landed at least one deep cut on ${c} of ${F} days (${pc(c,F)}).`});
+  add(F>=5,5,()=>{const c=full.filter(d=>d.rounds.some(r=>r.p>=85)).length;return c?`You landed at least one deep cut on ${c} of ${F} days (${pc(c,F)}).`:''});
   add(F>=10,10,()=>{const ok=CATS.map(c=>stat(c,R.filter(r=>r.cat===c))).filter(x=>x.n>=8&&x.z===0).sort((a,b)=>b.n-a.n);return ok.length?`Never missed: ${ok.map(x=>`${esc(x.c)} (${x.n} questions)`).join(', ')}. Every one got at least 10.`:''});
   add(F>=5,5,()=>{const d=R.filter(r=>r.p>=85);if(d.length<3)return '';const g=seededShuffle(d,P3)[0];return `From your archive: “${esc(g.a)}” for “${esc(g.q)}”, ${g.p} points on #${g.day}. One of your ${d.length} deep cuts so far.`});
-  add(F>=10,10,()=>{const c={};R.filter(r=>!r.un).forEach(r=>{const l=r.a.trim()[0];if(l&&/\p{L}/u.test(l)){const k=l.toUpperCase();c[k]=(c[k]||0)+1}});const s=Object.entries(c).sort((a,b)=>b[1]-a[1]);return s.length?`Your answers most often start with “${esc(s[0][0])}” (${s[0][1]} times), then “${esc(s[1]?.[0]||'')}”.`:''});
+  add(F>=10,10,()=>{const c={};R.filter(r=>!r.un).forEach(r=>{const l=r.a.trim()[0];if(l&&/\p{L}/u.test(l)){const k=l.toUpperCase();c[k]=(c[k]||0)+1}});const s=Object.entries(c).sort((a,b)=>b[1]-a[1]);return s.length>=2?`Your answers most often start with “${esc(s[0][0])}” (${s[0][1]} times), then “${esc(s[1][0])}”.`:''});
 
   const SHOW=6, seed=Math.floor(Date.now()/864e5);
   const pages=Math.max(1,Math.ceil(fun.length/SHOW)), page=rotateSeed%pages;
