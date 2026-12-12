@@ -1,0 +1,30 @@
+{
+ "name": "Trackrill · Krillion stat tracker",
+ "short_name": "Trackrill",
+ "description": "Stats and fun facts from your Krillion daily dives. Not affiliated with Krillion.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#111318",
+ "theme_color": "#103a62",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
