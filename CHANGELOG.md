@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (12 December 2026)
+
+Small fixes and polish.
 
 - Dates: month stats ("this month", category of the month) and "This week so far" follow today's date, not the date of your last dive, so on 1 January nothing from December is called "this month"
 - Calendar can move on to the current month even before you've logged a dive in it
