@@ -13,7 +13,7 @@ Not affiliated with Krillion.
 3. In Trackrill, go to **Add day** and tap **Paste from clipboard**.
 4. Check the categories it guessed, fix any that are marked "check", and save.
 
-You can paste several days at once, for example from the archive if you have it. If you'd rather not paste, you can log just the score.
+You don't need a paid Krillion plan or its archive. Add each day right after you play and your history builds up one dive at a time. If you do have archive access, you can paste past days too, several at once. If you'd rather not paste, you can log just the score.
 
 ## What you get
 
