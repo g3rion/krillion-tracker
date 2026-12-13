@@ -4,6 +4,7 @@
 
 - "Open backup file" in Settings and the move guide is now called "Import backup", so it's clear that this is where you load a backup.
 - Picking a backup file no longer asks for microphone or camera access on Android. The file picker now only offers files (backup .json or .txt), not the camera or sound recorder.
+- Backup and restore in Settings is split into three labelled parts: **Save a backup** (Send backup, Download backup file, Copy as text), **Restore** (Import backup, Paste copied backup) and **Your answers** (Export answers .csv, which can't be imported back). "Export backup" is now "Download backup file" and "Copy backup" is now "Copy as text".
 
 ## 1.5.1 (13 December 2026)
 

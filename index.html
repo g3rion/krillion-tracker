@@ -136,6 +136,7 @@ button:disabled{opacity:.45;cursor:default}
 .mg h3{font-size:15px;margin:14px 0 4px}.mg ol{margin:0 0 6px;padding-left:20px}.mg li{margin:3px 0}.mg .muted{font-size:14px}
 .modal-box.tall{max-height:88vh;overflow:auto}
 .welcome ul{margin:8px 0 14px;padding-left:20px}
+label.b{display:inline-block;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}label.b:focus-within{outline:2px solid var(--acc);outline-offset:2px}.bkh{font-size:15px;margin:16px 0 6px}details.bkpaste{margin-top:10px;border:0}details.bkpaste>summary{display:inline-block;list-style:none;padding:7px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}details.bkpaste>summary::-webkit-details-marker{display:none}details.bkpaste[open]>summary{background:var(--line)}
 </style>
 </head>
 <body>
@@ -259,20 +260,26 @@ button:disabled{opacity:.45;cursor:default}
 <section id="v-data" class="hidden">
   <div class="card">
     <h2>Backup and restore</h2>
-    <p class="muted" style="margin-top:0">Your data is saved in this browser only. Export a backup now and then, especially before clearing browser data or switching browser or computer.</p>
+    <p class="muted" style="margin-top:0">Your data is saved in this browser only. Save a backup now and then, especially before clearing browser data or switching browser or computer.</p>
+    <h3 class="bkh">Save a backup</h3>
     <div class="row">
       <button class="b hidden" id="btnShareBackup">Send backup</button>
-      <button class="b" id="btnExport">Export backup (.json)</button>
-      <button class="o" id="btnCopy">Copy backup</button>
-      <label class="o" style="padding:7px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer">Import backup<input type="file" id="fileImport" class="hidden" accept=".json,.txt,application/json,text/plain,application/octet-stream"></label>
-      <button class="o" id="btnCsv">Export answers (.csv)</button>
+      <button class="b" id="btnExport">Download backup file</button>
+      <button class="o" id="btnCopy">Copy as text</button>
     </div>
     <p class="muted hidden" id="shareBkHint" style="margin:8px 0 0"><b>Send backup</b> lets you pick WhatsApp, Quick Share, Gmail or a chat with yourself.</p>
     <p class="muted" id="backupInfo" style="margin:8px 0 0"></p>
-    <div id="dataMsg" class="msg"></div>
-    <details style="margin-top:12px;border:0"><summary class="muted">Restore from copied text</summary>
+    <h3 class="bkh">Restore</h3>
+    <p class="muted" style="margin:0 0 8px">Adds the dives from a backup to what’s here. If a day is in both, the backup’s version is kept.</p>
+    <div class="row">
+      <label class="b" id="lblImport" style="cursor:pointer">Import backup<input type="file" id="fileImport" class="hidden" accept=".json,.txt,application/json,text/plain,application/octet-stream"></label>
+    </div>
+    <details class="bkpaste"><summary>Paste copied backup</summary>
       <textarea id="restoreText" style="min-height:90px;margin-top:8px" placeholder="Paste a copied backup here"></textarea>
       <button class="o" id="btnPasteRestore" style="margin-top:8px">Restore</button></details>
+    <div id="dataMsg" class="msg"></div>
+    <h3 class="bkh">Your answers</h3>
+    <div class="row"><button class="o" id="btnCsv">Export answers (.csv)</button><span class="muted">A spreadsheet of every round. It can’t be imported back.</span></div>
     <div id="moveSec" class="hidden">
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h2>Move to another device</h2>
