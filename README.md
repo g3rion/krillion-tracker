@@ -44,7 +44,7 @@ You don't need a paid Krillion plan or its archive. Add each day right after you
 ## Your data
 
 - Everything stays in your own browser on your own device. There are no accounts, no server and no tracking, and the app is set up so it can't send your data anywhere.
-- Data doesn't sync between devices or browsers. To move it, use **Settings > Send my dives to another device** (a link that carries your dives after the "#", the part browsers never send to a website), or export a backup file and import it on the other device.
+- Data doesn't sync between devices or browsers. To move it, tap **Send backup** in Settings on the old device and send the file to yourself. On the new device, share the file to Trackrill (Android, installed) or tap **Open backup file**. The **Move your dives here** guide shows the steps for your browser. For a few days, **Send these dives** makes a link instead (it carries the dives after the "#", the part browsers never send to a website).
 - Clearing your browser data deletes your dives, so keep a backup. Trackrill reminds you when your last backup is getting old, and on phones you can save a backup straight to Files or Drive.
 - On iPhone, install the app (Share, then Add to Home Screen). Safari can clear a website's data after 7 days without a visit, but installed apps keep theirs.
 

@@ -128,6 +128,9 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 .diag ul{margin:6px 0;padding-left:0;list-style:none}.diag li{margin:3px 0}
 .diag pre{margin:6px 0 0;padding:8px 10px;background:var(--chip);border-radius:8px;font-size:12px;white-space:pre-wrap;max-height:180px;overflow:auto}
 .welcome{max-width:560px;margin:0 auto;text-align:left}
+.lnk{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+.mg h3{font-size:15px;margin:14px 0 4px}.mg ol{margin:0 0 6px;padding-left:20px}.mg li{margin:3px 0}.mg .muted{font-size:14px}
+.modal-box.tall{max-height:88vh;overflow:auto}
 .welcome ul{margin:8px 0 14px;padding-left:20px}
 </style>
 </head>
@@ -150,6 +153,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 <div id="tour" class="tour hidden" role="region" aria-label="Tutorial"></div>
 <div id="wnModal" class="modal hidden"><div class="card modal-box" role="dialog" aria-modal="true" aria-labelledby="wnTitle"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 id="wnTitle" style="margin:0">What’s new</h2><button class="o" id="wnClose" style="padding:4px 10px" aria-label="Close">✕</button></div><ul class="tight" id="wnList"></ul><div class="row" style="margin-top:14px"><button class="b" id="wnOk">Got it</button></div></div></div>
 <div id="instModal" class="modal hidden"><div class="card modal-box" role="dialog" aria-modal="true" aria-labelledby="instTitle"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 id="instTitle" style="margin:0">Install Trackrill</h2><button class="o" id="instClose" style="padding:4px 10px" aria-label="Close">✕</button></div><div id="instBody"></div><div class="row" style="margin-top:14px"><button class="b hidden" id="instGo">Install</button><button class="o" id="instLater">Not now</button></div></div></div>
+<div id="mgModal" class="modal hidden"><div class="card modal-box tall mg" role="dialog" aria-modal="true" aria-labelledby="mgTitle"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 id="mgTitle" style="margin:0">Move your dives to this device</h2><button class="o" id="mgClose" style="padding:4px 10px" aria-label="Close">✕</button></div><div id="mgBody"></div><div class="row" style="margin-top:14px"><button class="b" id="mgOpen">Open backup file</button><button class="o" id="mgDone">Close</button></div></div></div>
 <div id="moveModal" class="modal hidden"><div class="card modal-box" role="dialog" aria-modal="true" aria-labelledby="moveTitle"><h2 id="moveTitle" style="margin:0 0 8px">Add dives from another device?</h2><p id="moveTxt" style="margin:0"></p><div class="row" style="margin-top:14px"><button class="b hidden" id="moveGo">Add them</button><button class="o" id="moveNo">Cancel</button></div></div></div>
 <div id="iosCard" class="banner hidden" style="flex-wrap:nowrap"><span style="flex:1;min-width:0">Install Trackrill so your dives stay safe: Safari can clear a website’s data after 7 days without a visit. In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="o" id="iosClose" style="padding:4px 10px;flex:none" aria-label="Dismiss">✕</button></div>
 <div id="shareModal" class="modal hidden">
@@ -160,7 +164,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 </div>
 
 <section id="v-dash">
-  <div id="emptyMsg" class="hidden" style="padding:28px 0"><div class="welcome card"><h2 style="font-size:20px;margin:0 0 8px">Welcome to Trackrill</h2><p style="margin:0">Trackrill turns your daily Krillion results into stats and fun facts. Adding a day takes about 20 seconds:</p><ul><li>finish your dive on krillion.io and copy the results page</li><li>paste it in <b>Add day</b> and tap <b>Save</b></li></ul><p class="muted" style="margin:0 0 14px">Each day you add builds up your stats; no archive needed. Everything stays on this device.</p><div class="row"><button class="b" id="tourStart">Show me how</button><button class="o" id="demoOpen">See an example dashboard</button></div></div></div>
+  <div id="emptyMsg" class="hidden" style="padding:28px 0"><div class="welcome card"><h2 style="font-size:20px;margin:0 0 8px">Welcome to Trackrill</h2><p style="margin:0">Trackrill turns your daily Krillion results into stats and fun facts. Adding a day takes about 20 seconds:</p><ul><li>finish your dive on krillion.io and copy the results page</li><li>paste it in <b>Add day</b> and tap <b>Save</b></li></ul><p class="muted" style="margin:0 0 14px">Each day you add builds up your stats; no archive needed. Everything stays on this device.</p><div class="row"><button class="b" id="tourStart">Show me how</button><button class="o" id="demoOpen">See an example dashboard</button></div><p style="margin:14px 0 0">Already use Trackrill on another phone or computer? <button class="lnk" id="moveHelpWelcome">Move your dives here</button></p></div></div>
   <div id="dashBody">
   <div id="reminder"></div>
   <div id="bkReminder"></div>
@@ -253,12 +257,13 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <h2>Backup and restore</h2>
     <p class="muted" style="margin-top:0">Your data is saved in this browser only. Export a backup now and then, especially before clearing browser data or switching browser or computer.</p>
     <div class="row">
+      <button class="b hidden" id="btnShareBackup">Send backup</button>
       <button class="b" id="btnExport">Export backup (.json)</button>
       <button class="o" id="btnCopy">Copy backup</button>
-      <label class="o" style="padding:7px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer">Import backup<input type="file" id="fileImport" accept=".json,application/json" class="hidden"></label>
+      <label class="o" style="padding:7px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer">Open backup file<input type="file" id="fileImport" class="hidden"></label>
       <button class="o" id="btnCsv">Export answers (.csv)</button>
     </div>
-    <button class="o hidden" id="btnShareBackup" style="margin-top:8px">Save backup (share)</button>
+    <p class="muted hidden" id="shareBkHint" style="margin:8px 0 0"><b>Send backup</b> lets you pick WhatsApp, Quick Share, Gmail or a chat with yourself.</p>
     <p class="muted" id="backupInfo" style="margin:8px 0 0"></p>
     <div id="dataMsg" class="msg"></div>
     <details style="margin-top:12px;border:0"><summary class="muted">Restore from copied text</summary>
@@ -267,7 +272,9 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <div id="moveSec" class="hidden">
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h2>Move to another device</h2>
-    <p class="muted" style="margin-top:0">Makes a link that carries your dives. Open it on the other phone or computer and they’re added to what’s there. If the other device already has your older dives, send only the recent ones for a much shorter link. The dives ride after the “#” in the link, the part browsers never send to a website. On iPhone, links open in Safari rather than the installed app, so use Export and Import backup there.</p>
+    <p style="margin-top:0">The easiest way is to send a backup file. <button class="lnk" id="moveHelpData">See how, step by step</button></p>
+    <h3 style="font-size:15px;margin:12px 0 4px">Or send a link</h3>
+    <p class="muted" style="margin-top:0">Best for a few days, because some chat apps cut long messages (Telegram, Discord, Messenger, SMS). Makes a link that carries your dives. Open it on the other phone or computer and they’re added to what’s there. If the other device already has your older dives, send only the recent ones for a much shorter link. The dives ride after the “#” in the link, the part browsers never send to a website. On iPhone, links open in Safari rather than the installed app, so send a backup file there.</p>
     <div class="seg" id="moveSeg" role="group" aria-label="Which dives to send"><button data-m="all" class="on" aria-pressed="true">All dives</button><button data-m="30" aria-pressed="false">Last 30 days</button><button data-m="7" aria-pressed="false">Last 7 days</button></div>
     <p class="muted" id="moveSize" style="margin:8px 0"></p>
     <button class="b" id="btnMove">Send these dives</button>

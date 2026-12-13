@@ -59,7 +59,7 @@ const DATA_V=2;
 function migrate(d){if((+d.v||1)<2){const P=RULES.find(x=>x[0]==='People & society');if(P)d.days.forEach(x=>(x.rounds||[]).forEach(r=>{if(r.cat==='Everyday & general'&&P[1].test(r.q))r.cat='People & society'}))}d.v=DATA_V;return d}
 const guessCat=q=>guessCatInfo(q).cat;
 const APP_VERSION='1.5.0';
-const CHANGELOG=[['1.5.0','13 Dec 2026','Step-by-step tutorial for adding a day, with a practice dive that isn’t saved (replay it from Settings); example dashboard with made-up dives; after your first save, a tip on installing Trackrill that matches your browser; clearer update prompt, and a “What’s new” note after each update; send your dives to another device with one link (all of them, or only recent ones); “Next unlock” line on the dashboard; a paste that can’t be read now shows what’s missing; total depth instead of a streak under Days played'],['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
+const CHANGELOG=[['1.5.0','13 Dec 2026','Step-by-step tutorial for adding a day, with a practice dive that isn’t saved (replay it from Settings); example dashboard with made-up dives; after your first save, a tip on installing Trackrill that matches your browser; clearer update prompt, and a “What’s new” note after each update; move to a new phone with a backup file: Send backup on the old one, then share the file straight into Trackrill (Android, installed) or tap Open backup file, with a step-by-step “Move your dives here” guide; or send your dives with one link (all of them, or only recent ones); “Next unlock” line on the dashboard; a paste that can’t be read now shows what’s missing; total depth instead of a streak under Days played'],['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
  ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
  ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
  ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
@@ -787,8 +787,8 @@ function renderBkReminder(days){const el=$('bkReminder'),t=lastBackup(),due=!DEM
   if(due)$('goBackup').onclick=()=>showView('data')}
 const bkName=()=>`krillion-backup-${new Date().toISOString().slice(0,10)}.json`;
 function bkFile(){for(const type of ['application/json','text/plain']){try{const f=new File([JSON.stringify(store)],bkName(),{type});if(navigator.canShare&&navigator.canShare({files:[f]}))return f}catch(_){}}return null}
-if(bkFile())$('btnShareBackup').classList.remove('hidden');
-$('btnShareBackup').onclick=async()=>{const f=bkFile();if(!f)return;try{await navigator.share({files:[f],title:'Trackrill backup'});markBackup();alertMsg('dataMsg','Backup shared. Keep the file somewhere safe, like Files or Drive.',false)}catch(e){if(e&&e.name==='AbortError')return;alertMsg('dataMsg','Sharing didn’t work here. Use Export backup instead.',true)}};
+if(bkFile()){$('btnShareBackup').classList.remove('hidden');$('shareBkHint').classList.remove('hidden');$('btnExport').classList.replace('b','o')}
+$('btnShareBackup').onclick=async()=>{const f=bkFile();if(!f)return;try{await navigator.share({files:[f],title:'Trackrill backup'});markBackup();alertMsg('dataMsg','Backup sent. On the other device, share the file to Trackrill or tap Open backup file. Or keep it somewhere safe, like Files or Drive.',false)}catch(e){if(e&&e.name==='AbortError')return;alertMsg('dataMsg','Sharing didn’t work here. Use Export backup instead.',true)}};
 async function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(_){}}
 
 let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(_){}
@@ -808,11 +808,30 @@ $('btnCsv').onclick=()=>{
 function mergeIn(list,msg){commit(msg,()=>{const map=new Map(store.days.map(x=>[x.day,x]));list.forEach(x=>map.set(x.day,x));store.days=[...map.values()]})}
 $('fileImport').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const rd=new FileReader();
-  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.days))throw 0;
-      const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;mergeIn(ok,`Imported ${ok.length} days.`);alertMsg('dataMsg',`Imported ${ok.length} days (merged with what was here).`,false)}
-    catch(_){alertMsg('dataMsg','That file is not a Krillion tracker backup.',true)}e.target.value=''};
+  rd.onload=()=>{e.target.value='';hideModal('mgModal');takeText(String(rd.result||''),'file')};
+  rd.onerror=()=>{e.target.value='';alertMsg('dataMsg','That file couldn’t be read. Try saving it again.',true)};
   rd.readAsText(f);
 };
+// a backup (JSON), a move link, or neither, found in a file or shared text
+function backupDays(t){try{const d=JSON.parse(t);if(!d||!Array.isArray(d.days))return null;const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;return ok.length?ok:null}catch(_){return null}}
+function findMove(t){const m=String(t).match(/#move=([A-Za-z0-9_\-]+)/);return m?m[1]:null}
+// decide what came in and ask before adding anything; returns false if it is not a backup or move link
+function takeText(t,from){const days=backupDays(t.trim());if(days){askImport(days,from);return true}
+  const mv=findMove(t);if(mv){openMove(mv);return true}
+  if(from==='file'){badImport('That file isn’t a Trackrill backup, so nothing was added. On the other device, use <b>Send backup</b> or <b>Export backup</b> and send the file it makes.');return true}
+  return false}
+function badImport(html){$('moveTitle').textContent='Nothing added';$('moveTxt').innerHTML=html;$('moveGo').classList.add('hidden');$('moveNo').textContent='OK';showModal('moveModal')}
+function askImport(days,from){const s=[...days].sort((a,b)=>a.day-b.day),have=new Set(store.days.map(d=>d.day)),same=s.filter(d=>have.has(d.day)).length,fresh=s.length-same,kept=store.days.filter(d=>!s.some(x=>x.day===d.day)).length;
+  const what=from==='link'?'This link carries':'This backup has',n=x=>`${x} dive${x===1?'':'s'}`;
+  $('moveTitle').textContent=from==='link'?'Add dives from another device?':'Add dives from this backup?';
+  let h=`${what} <b>${n(s.length)}</b> (#${s[0].day}–#${s.at(-1).day}).`;
+  if(!store.days.length)h+=` They’ll be added to Trackrill on this device.`;
+  else{h+=fresh?` ${fresh===s.length?'All of them are':fresh+' of them '+(fresh>1?'are':'is')} new and will be added.`:'';
+    h+=same?` ${same} ${same>1?'are':'is'} already here and will be replaced by the ${from==='link'?'link':'file'}’s version.`:'';
+    h+=kept?` Your other ${n(kept)} on this device stay as they are.`:''}
+  h+=' You can undo it right after.';
+  $('moveTxt').innerHTML=h;$('moveGo').classList.remove('hidden');$('moveGo').textContent='Add them';$('moveNo').textContent='Cancel';
+  $('moveGo').onclick=()=>{if(tourStep)endTour();if(DEMO)exitDemo(true);hideModal('mgModal');mergeIn(s,`Added ${n(s.length)} from the ${from==='link'?'link':'backup'}.`);hideModal('moveModal');showView('dash')};showModal('moveModal')}
 $('btnReset').onclick=e=>{const b=e.target;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to reset';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete all data'},4000);return}
   commit('All data deleted.',()=>{store={v:DATA_V,days:seed()}});b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
 
@@ -887,21 +906,30 @@ prefillQuick();
 // opened from the share sheet (?share_text=…) or an icon shortcut (?go=add / ?go=cal)
 function handleLaunch(){let u;try{u=new URL(location.href)}catch(_){return null}const sp=u.searchParams;
   const shared=['share_title','share_text','share_url'].map(k=>sp.get(k)).filter(Boolean);
-  const go=sp.get('go');if(!shared.length&&!go)return null;
+  const go=sp.get('go'),post=sp.get('shared')==='1';if(!shared.length&&!go&&!post)return null;
   try{history.replaceState(null,'',u.pathname)}catch(_){}
-  if(shared.length)return ()=>{showView('add');$('paste').value=shared.join('\n');$('btnParse').click()};
+  if(post)return ()=>takeShared();
+  if(shared.length)return ()=>{if(!takeText(shared.join('\n'),'text'))pasteShared(shared.join('\n'))};
   if(go==='add')return ()=>showView('add');
   if(go==='cal')return ()=>{showView('hist');setHistMode('cal')};
   return null}
 
+function pasteShared(t){showView('add');$('paste').value=t;$('btnParse').click()}
+// the service worker keeps what was shared (a file and/or text) in a cache until the page picks it up
+async function takeShared(){let d=null;try{const c=await caches.open('share-in'),r=await c.match('shared');if(r){d=await r.json();await c.delete('shared')}}catch(_){}
+  if(!d){showView('add');return}
+  if(d.file!=null){if(d.bad)return badImport('That file was too big or couldn’t be read, so nothing was added.');
+    if(!takeText(d.file,'text')){if(/KRILLION/i.test(d.file))pasteShared(d.file);else takeText(d.file,'file')}return}
+  const t=[d.title,d.text,d.url].filter(Boolean).join('\n');if(!t){showView('add');return}
+  if(!takeText(t,'text'))pasteShared(t)}
 /* ---------- 1.5: new players ---------- */
 const UA=navigator.userAgent, IS_IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), IS_ANDROID=/Android/i.test(UA);
 const STANDALONE=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(_){return false}};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}}, lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
 function showModal(id){const el=$(id);el.classList.remove('hidden','closing');const b=el.querySelector('.b:not(.hidden)')||el.querySelector('button');if(b)setTimeout(()=>b.focus(),30)}
 function hideModal(id){fadeHide($(id),'closing')}
-['wnModal','instModal','moveModal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)hideModal(id)}));
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;['wnModal','instModal','moveModal','shareModal'].forEach(id=>{if(!$(id).classList.contains('hidden'))hideModal(id)})});
+['wnModal','instModal','moveModal','mgModal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)hideModal(id)}));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;['wnModal','instModal','moveModal','mgModal','shareModal'].forEach(id=>{if(!$(id).classList.contains('hidden'))hideModal(id)})});
 
 // "Next unlock" line under the top figures
 function renderNextUnlock(N,F){const el=$('nextUnlock');const UNLOCKS=[['the score trend',0,GATE.trend],['the skill web',1,GATE.radar],['the category table',1,GATE.cat],['personal records',0,5],['the last-7-days figure',0,GATE.avg7+1],['question types',1,GATE.sw],['the sub-topic table',1,GATE.sub],['the first-half → second-half figure',0,GATE.halves],['the weekday chart',0,GATE.week]];
@@ -934,7 +962,7 @@ function endTour(){tourStep=null;lsSet(TOUR_KEY,'1');fadeHide($('tour'));if(samp
 function setTour(step,opt){tourStep=step;tourOpt=opt||{};const el=$('tour'),clip=!$('btnClip').classList.contains('hidden');
   const head=(n,t)=>`<div class="st">Tutorial · step ${n} of 4</div><h3>${t}</h3>`, skip='<button class="o" data-tour="skip">Skip tutorial</button>';
   let h='';
-  if(step==='copy')h=head(1,'Copy your results')+`<p>Finish today’s dive on krillion.io. When the results page shows, copy all of it:</p><ol style="padding-left:20px"><li><b>Phone:</b> press and hold the text, tap <b>Select all</b>, then <b>Copy</b>.</li><li><b>Computer:</b> click the page, press Ctrl+A, then Ctrl+C.</li></ol><div class="row"><button class="b" data-tour="next">Next</button>${skip}</div>`;
+  if(step==='copy')h=head(1,'Copy your results')+`<p>Finish today’s dive on krillion.io. When the results page shows, copy all of it:</p><ol style="padding-left:20px"><li><b>Phone:</b> press and hold the text, tap <b>Select all</b>, then <b>Copy</b>.</li><li><b>Computer:</b> click the page, press Ctrl+A, then Ctrl+C.</li></ol><div class="row"><button class="b" data-tour="next">Next</button>${skip}</div><p class="muted" style="margin:10px 0 0">Already use Trackrill on another phone? <button class="lnk" data-tour="move">Move your dives here</button></p>`;
   else if(step==='paste')h=head(2,'Paste them here')+`<p>${clip?'Tap <b>Paste from clipboard</b> below, or paste':'Paste'} into the box below. Trackrill reads it straight away.</p><p class="muted">No results to hand? Try a practice dive. It’s read like a real one, but never saved.</p><div class="row"><button class="b" data-tour="sample">Try a practice dive</button><button class="o" data-tour="back">Back</button>${skip}</div>`;
   else if(step==='check')h=head(3,'Check and save')+`<p>Each round gets a category. If one is marked <b>check</b>, pick the right category or tap <b>✓ OK</b>. Tick <b>PL</b> for Polish answers. Then tap <b>Save</b>.</p>${sampleMode?'<p class="muted">This is the practice dive, so saving it won’t keep it.</p>':''}<div class="row">${skip}</div>`;
   else if(step==='done')h=head(4,tourOpt.sample?'That’s all it takes':'Saved!')+(tourOpt.sample?`<p>The practice dive wasn’t kept, so your log is still empty. Add your real dive after you play, and the dashboard starts filling in. More cards unlock as you add days.</p><div class="row"><button class="b" data-tour="finish">Finish</button><button class="o" data-tour="demo">See an example dashboard</button></div>`:`<p>Your first dive is in. The dashboard fills in as you add days, and more cards unlock along the way.</p><div class="row"><button class="b" data-tour="finish">Go to the dashboard</button></div>`);
@@ -946,6 +974,7 @@ $('tour').onclick=e=>{const b=e.target.closest('[data-tour]');if(!b)return;const
   else if(a==='back')setTour('copy');
   else if(a==='sample'){SAMPLE_TXT=sampleText();showView('add');$('paste').value=SAMPLE_TXT;pasteLen=SAMPLE_TXT.length;$('btnParse').click()}
   else if(a==='demo'){endTour();enterDemo()}
+  else if(a==='move')moveGuide();
   else if(a==='finish'){const real=!tourOpt.sample;endTour();showView('dash');if(real)maybeInstallTip()}};
 $('tourStart').onclick=startTour;$('btnTour').onclick=startTour;
 function afterFirstSave(first){if(tourStep&&tourStep!=='done'){setTour('done',{sample:false});return}if(first)maybeInstallTip()}
@@ -1041,13 +1070,27 @@ $('btnMove').onclick=async()=>{if(DEMO)return;const ds=moveDays();if(!ds.length)
   try{await navigator.clipboard.writeText(link);$('moveInfo').textContent=note+' Copied: paste it into a message or note to yourself, then open it on the other device.'}
   catch(_){$('moveInfo').textContent='Copying was blocked by the browser. Use Export backup instead.'}};
 async function checkMoveLink(){const h=location.hash;if(!h.startsWith('#move='))return;try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
-  let ok;try{ok=await unpackMove(h.slice(6))}catch(e){$('moveTxt').textContent=e.message==='old'?'This browser is too old to open move links. On the first device, use Export backup and then Import backup here.':'This link is damaged or incomplete, so nothing was added. It may have been cut off by a chat app; try Export backup instead.';$('moveGo').classList.add('hidden');$('moveNo').textContent='OK';showModal('moveModal');return}
-  const s=[...ok].sort((a,b)=>a.day-b.day),have=new Set(store.days.map(d=>d.day)),same=s.filter(d=>have.has(d.day)).length;
-  $('moveTxt').innerHTML=`This link carries <b>${s.length} dive${s.length>1?'s':''}</b> (#${s[0].day}–#${s.at(-1).day}). They’ll be added to what’s on this device.${same?` ${same} of them ${same>1?'are':'is'} already here and will be replaced by the link’s version.`:''}`;
-  $('moveGo').classList.remove('hidden');$('moveNo').textContent='Cancel';
-  $('moveGo').onclick=()=>{if(tourStep)endTour();if(DEMO)exitDemo(true);mergeIn(s,`Added ${s.length} dive${s.length>1?'s':''} from the link.`);hideModal('moveModal');showView('dash')};showModal('moveModal')}
+  await openMove(h.slice(6))}
+async function openMove(code){let ok;try{ok=await unpackMove(code)}catch(e){$('moveTitle').textContent='Nothing added';$('moveTxt').textContent=e.message==='old'?'This browser is too old to open move links. On the first device, use Export backup and then Import backup here.':'This link is damaged or incomplete, so nothing was added. It may have been cut off by a chat app; try Export backup instead.';$('moveGo').classList.add('hidden');$('moveNo').textContent='OK';showModal('moveModal');return}
+  askImport(ok,'link')}
 $('moveNo').onclick=()=>hideModal('moveModal');
 if(IS_SITE)$('moveSec').classList.remove('hidden');
+// "Move your dives here" guide, matched to this device
+function moveGuide(){const ff=/Firefox|FxiOS/i.test(UA),samsung=/SamsungBrowser/i.test(UA),inst=STANDALONE();
+  const shareIn=IS_SITE&&IS_ANDROID&&!ff;
+  let h=`<p class="muted" style="margin:4px 0 0">Your dives live on each device separately, so you bring them over once with a backup file. It takes about a minute.</p>
+  <h3>1. On your old phone or computer</h3><ol><li>Open Trackrill and go to <b>Settings</b>.</li><li>Tap <b>Send backup</b> and pick WhatsApp, Quick Share, Gmail or a chat with yourself, and send it so this device gets it.</li></ol>
+  <p class="muted" style="margin:0">No <b>Send backup</b> there (older Trackrill or a computer)? Tap <b>Export backup</b>, then send the file it saves the same way.</p>`;
+  if(shareIn)h+=`<h3>2. On this phone: the quickest way</h3><ol>${inst?'<li>Trackrill is installed here ✓</li>':`<li><b>Install Trackrill first</b>, so it shows up in the share list. <button class="lnk" id="mgInst">How to install</button></li>`}
+    <li>Open the chat or email with the backup. Press and hold the file, tap <b>Share</b>, then <b>Trackrill</b>.</li><li>Trackrill opens and shows what’s in the backup. Tap <b>Add them</b>. Done.</li></ol>
+    <p class="muted" style="margin:0">Trackrill isn’t in the share list? Use the way below.</p><h3>Or, on any device</h3>`;
+  else h+=`<h3>2. On this ${IS_IOS||IS_ANDROID?'phone':'device'}</h3>`;
+  h+=`<ol><li>Tap the backup file in the chat or email so it downloads${IS_IOS?' (on iPhone, tap <b>Share</b>, then <b>Save to Files</b>)':''}.</li><li>Tap <b>Open backup file</b> below and pick it. It’s usually in <b>Downloads</b>, named “krillion-backup” and a date.${IS_ANDROID?` If your phone asks where to pick from, choose <b>Files</b> (“Pliki”${samsung?' on Samsung':''} in Polish), not Camera.`:''}</li><li>Check what’s in it and tap <b>Add them</b>. Done.</li></ol>
+  <p class="muted" style="margin:10px 0 0">Nothing on this device is deleted: dives from the backup are added, a day that’s on both is taken from the backup, and you can undo right after.</p>`;
+  $('mgBody').innerHTML=h;const ib=$('mgInst');if(ib)ib.onclick=()=>{hideModal('mgModal');if(!showInstallTip())alertMsg('dataMsg','Use your browser’s menu to install Trackrill.',false)};
+  showModal('mgModal');setTimeout(()=>{$('mgClose').focus({preventScroll:true});document.querySelector('#mgModal .modal-box').scrollTop=0},60)}
+$('mgOpen').onclick=()=>$('fileImport').click();$('mgDone').onclick=()=>hideModal('mgModal');$('mgClose').onclick=()=>hideModal('mgModal');
+$('moveHelpWelcome').onclick=moveGuide;$('moveHelpData').onclick=moveGuide;
 const HAD_DATA=store.days.length>0, MOVE_LINK=location.hash.indexOf('#move=')===0;
 const launch=handleLaunch();
 if(!window.Chart){document.querySelector('main').insertAdjacentHTML('afterbegin','<p class="err">Charts could not load. Reload the page to try again.</p>')}
