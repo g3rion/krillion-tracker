@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.3 (13 December 2026)
+
+- Move links now carry their own length. If a chat app shortens a link when you tap it, Trackrill says how much arrived and suggests sending a backup file, instead of a general "damaged" message. Older links still open.
+- Opening a move link on a device that had never opened Trackrill no longer loses the "Add dives?" question (the app used to reload itself once on the very first visit).
+
 ## 1.5.2 (13 December 2026)
 
 - "Open backup file" in Settings and the move guide is now called "Import backup", so it's clear that this is where you load a backup.
