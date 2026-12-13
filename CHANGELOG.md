@@ -5,7 +5,7 @@
 Quicker daily use, mostly on Android.
 
 - Share into Trackrill: on krillion.io, select the results text, tap Share, then Trackrill, and the day opens already read. Works once Trackrill is installed from Chrome or Samsung Internet on Android
-- Edit a saved day: day number, score, "better than", and each round's question, answer, points, category, "not accepted" and Polish tag. Delete is one tap, and every save, edit, delete, import and reset can be undone from the bar at the bottom for 10 seconds
+- Edit a saved day: day number, score, "better than", and each round's question, answer, points, category, "not accepted" and Polish tag. Delete asks you to tap again to confirm, and every save, edit, delete, import and reset can be undone from the bar at the bottom for 10 seconds
 - Notes on a day: a short line of your own, shown in the day view and searchable in History
 - Long-press shortcuts on the app icon: "Add today's dive" and "Calendar"
 - Tidier header: only "Trackrill" and the day count. Backup is now Settings (backup, theme, version, changelog), and the calendar is a List / Calendar switch at the top of History

@@ -59,7 +59,7 @@ const DATA_V=2;
 function migrate(d){if((+d.v||1)<2){const P=RULES.find(x=>x[0]==='People & society');if(P)d.days.forEach(x=>(x.rounds||[]).forEach(r=>{if(r.cat==='Everyday & general'&&P[1].test(r.q))r.cat='People & society'}))}d.v=DATA_V;return d}
 const guessCat=q=>guessCatInfo(q).cat;
 const APP_VERSION='1.4.0';
-const CHANGELOG=[['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day, with Undo; notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
+const CHANGELOG=[['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
  ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
  ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
  ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
@@ -605,7 +605,7 @@ $('calGrid').onclick=e=>{const c=e.target.closest('[data-open]');if(c)openDay(+c
 $('calGrid').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.open){e.preventDefault();openDay(+e.target.dataset.open)}};
 $('histList').onclick=e=>{
   const o=e.target.closest('[data-open]');if(o){openDay(+o.dataset.open);return}
-  const b=e.target.closest('[data-del]');if(b)deleteDay(+b.dataset.del);
+  const b=e.target.closest('[data-del]');if(b&&armDel(b))deleteDay(+b.dataset.del);
 };
 
 /* ---------- edit, delete, undo ---------- */
@@ -616,6 +616,9 @@ function showToast(msg,snap,after){undoSnap=snap?{snap,after}:null;$('toastTxt')
   clearTimeout(toastT);toastT=setTimeout(hideToast,snap?10000:2500)}
 function hideToast(){clearTimeout(toastT);undoSnap=null;fadeHide($('toast'))}
 $('toastUndo').onclick=()=>{if(!undoSnap)return;const u=undoSnap;undoSnap=null;store.days=JSON.parse(u.snap).map(normDay).filter(Boolean);save();if(u.after)u.after();renderAll();prefillQuick();showToast('Undone.',null)};
+// delete asks first: the first tap turns the button into “Tap again to delete” for 4 seconds
+function armDel(b){if(b.dataset.armed==='1')return true;const was=b.textContent;b.dataset.armed='1';b.textContent='Tap again to delete';b.classList.add('b');
+  setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent=was;b.classList.remove('b')}},4000);return false}
 function deleteDay(n){const back=!$('v-day').classList.contains('hidden');
   commit(`Day #${n} deleted.`,()=>{store.days=store.days.filter(d=>d.day!==n)},back?()=>{dayOpen=n;showView('day')}:null);
   if(back)showView(lastView||'dash')}
@@ -707,7 +710,7 @@ function renderDay(){
     ${chips.length?`<p style="margin:0 0 6px">${chips.join(' <span class="muted">·</span> ')}</p>`:''}
     <p class="muted" style="margin:0 0 12px">Total depth after this dive: ${fk(after)}${passed.length?` · passed ${passed.map(esc).join(', ')}`:''}</p>
     <div id="noteBox">${d.note?`<div class="note">${esc(d.note)}</div>`:''}<button class="o" id="noteEdit" style="padding:4px 10px;font-size:13px;margin:0 0 12px">${d.note?'Edit note':'Add a note'}</button></div>`;
-  const wire=()=>{$('dayShare').onclick=()=>openShare(d);$('dayEdit').onclick=()=>renderEdit(d);$('dayDel').onclick=()=>deleteDay(d.day);$('noteEdit').onclick=()=>editNote(d)};
+  const wire=()=>{$('dayShare').onclick=()=>openShare(d);$('dayEdit').onclick=()=>renderEdit(d);$('dayDel').onclick=e=>{if(armDel(e.currentTarget))deleteDay(d.day)};$('noteEdit').onclick=()=>editNote(d)};
   if(!d.rounds||d.rounds.length!==7){$('dayView').innerHTML=h+'<p class="muted">Only the score was logged for this day, so there are no answers to show.</p>';wire();return}
   const rs=d.rounds, hasPicks=rs.some(r=>r.picks!=null);
   const ca={};CATS.forEach(c=>{const a=R.filter(r=>r.cat===c&&r.day!==d.day);if(a.length>=MINC)ca[c]=mean(a.map(r=>r.p))});
