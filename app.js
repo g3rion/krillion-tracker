@@ -59,7 +59,7 @@ const DATA_V=2;
 function migrate(d){if((+d.v||1)<2){const P=RULES.find(x=>x[0]==='People & society');if(P)d.days.forEach(x=>(x.rounds||[]).forEach(r=>{if(r.cat==='Everyday & general'&&P[1].test(r.q))r.cat='People & society'}))}d.v=DATA_V;return d}
 const guessCat=q=>guessCatInfo(q).cat;
 const APP_VERSION='1.5.0';
-const CHANGELOG=[['1.5.0','13 Dec 2026','Step-by-step tutorial for adding a day, with a practice dive that isn’t saved (replay it from Settings); example dashboard with made-up dives; after your first save, a tip on installing Trackrill that matches your browser; clearer update prompt, and a “What’s new” note after each update; send your dives to another device with one link; “Next unlock” line on the dashboard; a paste that can’t be read now shows what’s missing; total depth instead of a streak under Days played'],['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
+const CHANGELOG=[['1.5.0','13 Dec 2026','Step-by-step tutorial for adding a day, with a practice dive that isn’t saved (replay it from Settings); example dashboard with made-up dives; after your first save, a tip on installing Trackrill that matches your browser; clearer update prompt, and a “What’s new” note after each update; send your dives to another device with one link (all of them, or only recent ones); “Next unlock” line on the dashboard; a paste that can’t be read now shows what’s missing; total depth instead of a streak under Days played'],['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
  ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
  ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
  ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
@@ -822,7 +822,7 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(DEMO)exitDemo(true);
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   showView(b.dataset.v);};
-function showView(v){if(v==='data')renderBackupInfo();views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));replay($('v-'+v),'viewin');
+function showView(v){if(v==='data'){renderBackupInfo();if(typeof updMoveSize==='function')updMoveSize()}views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));replay($('v-'+v),'viewin');
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   if(v==='dash')renderDash(); if(v==='hist')renderHist(); if(v==='day')renderDay(); window.scrollTo(0,0)}
 function renderHdr(){const d=sorted(),N=d.length;$('hdr').textContent=DEMO?'Example · made-up dives':N?`${N} day${N>1?'s':''} · #${d[0].day}–#${d.at(-1).day}`:''}
@@ -1002,16 +1002,41 @@ $('wnOk').onclick=()=>hideModal('wnModal');$('wnClose').onclick=()=>hideModal('w
 // move dives to another device with one link (data after the #)
 const b64u=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-async function packMove(){let u=new TextEncoder().encode(JSON.stringify({v:store.v||DATA_V,days:store.days})),tag='j';
-  if(window.CompressionStream){try{u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());tag='z'}catch(_){}}
+// compact move format: one line per day ("@" + day step, total if it differs from the rounds, %, note),
+// one line per round (points, flags and category packed in one number, question, answer, picks); then deflate + base64url
+const MV_P=[0,10,30,60,85,100];
+const mvEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/\t/g,'\\t').replace(/\n/g,'\\n').replace(/\r/g,'');
+const mvUn=t=>String(t).replace(/\\(.)/g,(m,c)=>c==='t'?'\t':c==='n'?'\n':c);
+function mvText(days){let prev=0;const out=['T1'];
+  for(const d of [...days].sort((x,y)=>x.day-y.day)){const sum=d.rounds.reduce((x,r)=>x+r.p,0);
+    out.push('@'+(d.day-prev).toString(36)+','+(d.rounds.length===7&&sum===d.total?'':d.total)+','+(d.pct??'')+(d.note?','+mvEsc(d.note):''));prev=d.day;
+    for(const r of d.rounds){const c=MV_P.indexOf(r.p)+6*((r.un?1:0)|(r.pl?2:0)|(r.chk?4:0))+48*Math.max(0,CATS.indexOf(r.cat));
+      out.push(c.toString(36)+'\t'+mvEsc(r.q)+'\t'+mvEsc(r.a)+(r.picks!=null?'\t'+r.picks.toString(36):''))}}
+  return out.join('\n')}
+function mvParse(t){const L=t.split('\n');if(L[0]!=='T1')throw new Error('bad');const days=[];let cur=null,prev=0;
+  for(const l of L.slice(1)){
+    if(l[0]==='@'){const [dd,tot,pct,...note]=l.slice(1).split(',');prev+=parseInt(dd,36);cur={day:prev,total:tot===''?null:+tot,pct:pct===''?null:+pct,rounds:[]};const n=note.join(',');if(n)cur.note=mvUn(n);days.push(cur)}
+    else if(cur&&l){const [c,q,a,pk]=l.split('\t'),k=parseInt(c,36),f=Math.floor(k/6)%8;
+      cur.rounds.push({q:mvUn(q??''),a:mvUn(a??''),p:MV_P[k%6]??0,picks:pk?parseInt(pk,36):null,un:!!(f&1),pl:!!(f&2),...(f&4?{chk:true}:{}),cat:CATS[Math.floor(k/48)]||'Everyday & general'})}}
+  days.forEach(d=>{if(d.total==null)d.total=d.rounds.reduce((x,r)=>x+r.p,0)});return days}
+const zip=async(u,dir)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'))).arrayBuffer());
+async function packMove(days){let u=new TextEncoder().encode(mvText(days)),tag='t';
+  if(window.CompressionStream){try{u=await zip(u,true);tag='c'}catch(_){}}
   return location.origin+location.pathname+'#move='+tag+b64u(u)}
-async function unpackMove(h){const tag=h[0],u=unb64u(h.slice(1));let txt;
-  if(tag==='z'){if(!window.DecompressionStream)throw new Error('old');txt=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
-  else if(tag==='j')txt=new TextDecoder().decode(u);else throw new Error('bad');
-  const d=JSON.parse(txt);if(!Array.isArray(d.days))throw new Error('bad');const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw new Error('bad');return ok}
-$('btnMove').onclick=async()=>{if(DEMO)return;if(!store.days.length){$('moveInfo').textContent='There are no dives to send yet.';return}
-  const link=await packMove(),kb=Math.max(1,Math.round(link.length/1024)),n=store.days.length;
-  const note=`Link for ${n} dive${n>1?'s':''} (${kb} KB).`+(link.length>8000?' Long links can get cut off in some chat apps; if the other device can’t open it, use Export backup instead.':'');
+async function unpackMove(h){const tag=h[0],u=unb64u(h.slice(1));let days;
+  if(tag==='c'||tag==='z'){if(!window.DecompressionStream)throw new Error('old');const txt=new TextDecoder().decode(await zip(u,false));days=tag==='c'?mvParse(txt):JSON.parse(txt).days}
+  else if(tag==='t')days=mvParse(new TextDecoder().decode(u));
+  else if(tag==='j')days=JSON.parse(new TextDecoder().decode(u)).days;else throw new Error('bad');
+  if(!Array.isArray(days))throw new Error('bad');const ok=migrate({v:DATA_V,days:days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw new Error('bad');return ok}
+let moveMode='all';
+function moveDays(){const d=sorted();if(moveMode==='all'||!d.length)return d;const n=+moveMode,last=d.at(-1).day;return d.filter(x=>x.day>last-n)}
+let moveSizeT=0;
+async function updMoveSize(){if(!IS_SITE)return;const t=++moveSizeT,ds=moveDays();if(!ds.length){$('moveSize').textContent='There are no dives to send yet.';return}
+  const len=(await packMove(ds)).length;if(t!==moveSizeT)return;
+  $('moveSize').textContent=`${ds.length} dive${ds.length>1?'s':''} (#${ds[0].day}–#${ds.at(-1).day}), a link of about ${len.toLocaleString('en')} characters.`+(len>8000?' Some chat apps cut off very long links; sending only recent dives, or Export backup, avoids that.':'')}
+$('moveSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;moveMode=b.dataset.m;$('moveSeg').querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});$('moveInfo').textContent='';updMoveSize()};
+$('btnMove').onclick=async()=>{if(DEMO)return;const ds=moveDays();if(!ds.length){$('moveInfo').textContent='There are no dives to send yet.';return}
+  const link=await packMove(ds),n=ds.length,note=`Link for ${n} dive${n>1?'s':''} ready.`;
   if(navigator.share&&(IS_ANDROID||IS_IOS)){try{await navigator.share({title:'My Trackrill dives',url:link});$('moveInfo').textContent=note+' Open it on the other device.';return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(link);$('moveInfo').textContent=note+' Copied: paste it into a message or note to yourself, then open it on the other device.'}
   catch(_){$('moveInfo').textContent='Copying was blocked by the browser. Use Export backup instead.'}};

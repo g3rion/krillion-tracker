@@ -267,8 +267,10 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <div id="moveSec" class="hidden">
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h2>Move to another device</h2>
-    <p class="muted" style="margin-top:0">Makes a link that carries your dives. Open it on the other phone or computer and they’re added to what’s there. The dives ride after the “#” in the link, the part browsers never send to a website. On iPhone, links open in Safari rather than the installed app, so use Export and Import backup there.</p>
-    <button class="b" id="btnMove">Send my dives to another device</button>
+    <p class="muted" style="margin-top:0">Makes a link that carries your dives. Open it on the other phone or computer and they’re added to what’s there. If the other device already has your older dives, send only the recent ones for a much shorter link. The dives ride after the “#” in the link, the part browsers never send to a website. On iPhone, links open in Safari rather than the installed app, so use Export and Import backup there.</p>
+    <div class="seg" id="moveSeg" role="group" aria-label="Which dives to send"><button data-m="all" class="on" aria-pressed="true">All dives</button><button data-m="30" aria-pressed="false">Last 30 days</button><button data-m="7" aria-pressed="false">Last 7 days</button></div>
+    <p class="muted" id="moveSize" style="margin:8px 0"></p>
+    <button class="b" id="btnMove">Send these dives</button>
     <p class="muted" id="moveInfo" style="margin:8px 0 0"></p>
     </div>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
