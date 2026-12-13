@@ -4,7 +4,7 @@
 
 - Version history in Settings is now a short list of version numbers. Open one to see what changed in it.
 - Tips and buttons say "tap" on phones and tablets and "click" on computers (detected from the main pointer), for example "Tap again to delete" or "Click again to delete". Steps that only happen on a phone, like installing on Android or iPhone, still say tap.
-- Depth landmarks spaced about a month apart for the first few years at a typical pace (about 3 km a day). New: the Suez Canal, the length of Crete, the Thames, Hubble's orbit, Lake Baikal end to end, and the Po, Seine, Oder, Meuse, Loire, Vistula, Elbe, Rhine, Fraser, Oka, Blue Nile, Platte, Limpopo, Tigris, Orinoco, Dnieper, Arkansas, Orange, Paraguay, Amu Darya and Zambezi rivers. The Statue of Liberty and the Eiffel Tower are gone, because everyone passed them on day one. The Burj Khalifa stays, so even a weak first dive gets a "Passed" chip.
+- Depth landmarks about a month apart for the first few years at a typical pace (about 3 km a day). Each one now says what it is, on the "Passed" chip and in the fun stats, for example "Passed the Thames, the longest river entirely in England". New: the wiring in a Tesla Model S, the Nürburgring Nordschleife, the Berlin Wall, the Paris Métro, the Wall in Game of Thrones, the Proclaimers' 500 miles (and 500 more), the Trans-Alaska Pipeline, the Great Barrier Reef, the first Tour de France, Mark Watney's drive in The Martian, the edge of a Minecraft world, Captain Nemo's voyage, and great rivers from the Po to the Zambezi. The Statue of Liberty and the Eiffel Tower are gone, because everyone passed them on day one.
 
 ## 1.5.0 (13 December 2026)
 
