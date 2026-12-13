@@ -1,8 +1,15 @@
 # Changelog
 
+## 1.5.3 (13 December 2026)
+
+- Moving dives to another device now works only with a backup file. The "send a link" option is gone from Settings. Links sent earlier still open, and if one arrived cut short, Trackrill says how much came through and suggests a backup file.
+- Shorter, clearer backup texts in Settings, the move guide and the messages after saving or sending a backup.
+- On phones that can share files, **Back up now** on the backup reminder opens the send sheet straight away instead of going to Settings first. Where file sharing isn't available (for example Firefox), it still opens Settings.
+- Opening a move link on a device that had never opened Trackrill no longer loses the "Add dives?" question.
+
 ## 1.5.2 (13 December 2026)
 
-- "Open backup file" in Settings and the move guide is now called "Import backup", so it's clear that this is where you load a backup.
+- "Open backup file" in Settings and the move guide is now called "Import backup".
 - Picking a backup file no longer asks for microphone or camera access on Android. The file picker now only offers files (backup .json or .txt), not the camera or sound recorder.
 - Backup and restore in Settings is split into three labelled parts: **Save a backup** (Send backup, Download backup file, Copy as text), **Restore** (Import backup, Paste copied backup) and **Your answers** (Export answers .csv, which can't be imported back). "Export backup" is now "Download backup file" and "Copy backup" is now "Copy as text".
 
