@@ -270,7 +270,7 @@ function renderDash(){
     const show30=F>=10&&rr30.length<R.length&&by30.filter(x=>x.n>=3).length>=3;
     const ds=[{label:'All time',data:byCat.map(x=>x.n>=MINC?r0(x.avg):null),spanGaps:true,borderColor:acc,backgroundColor:acc+'26',borderWidth:2,pointBackgroundColor:acc,pointRadius:3,pointHitRadius:12}];
     if(show30)ds.push({label:'Last 30 days',data:by30.map(x=>x.n>=3?r0(x.avg):null),spanGaps:true,borderColor:acc2,backgroundColor:'transparent',borderDash:[5,4],borderWidth:2,pointBackgroundColor:acc2,pointRadius:3,pointHitRadius:12});
-    const lab=x=>[x.c,x.n>=MINC?`${r0(x.avg)} avg`:'too few yet'];
+    const NARROW=innerWidth<480,lab=x=>[...(NARROW&&x.c.includes(' & ')?x.c.replace(' & ',' &\n').split('\n'):[x.c]),x.n>=MINC?`${r0(x.avg)} avg`:'too few yet'];
     const TICKS=[10,30,60,85,100], top=Math.max(60,...byCat.filter(x=>x.n>=MINC).map(x=>x.avg),...(show30?by30.filter(x=>x.n>=3).map(x=>x.avg):[]));
     const rmax=TICKS.find(v=>v>=top)||100;
     chart('cRadar',{type:'radar',data:{labels:byCat.map(lab),datasets:ds},
@@ -280,7 +280,7 @@ function renderDash(){
         plugins:{legend:{display:show30,labels:{color:sub,boxWidth:14}},tooltip:{callbacks:{title:it=>byCat[it[0].dataIndex].c,
           label:c=>{const x=(c.datasetIndex?by30:byCat)[c.dataIndex];return `${c.dataset.label}: ${c.raw} avg · ${x.n} answers`},footer:()=>`${Tap} to see these answers`}}},
         scales:{r:{min:0,max:rmax,afterBuildTicks:s=>{s.ticks=TICKS.filter(v=>v<=rmax).map(v=>({value:v}))},
-          ticks:{display:true,backdropColor:'transparent',color:sub,font:{size:10},callback:v=>`${v} ${TIER[v]||''}`},grid:{color:grid},angleLines:{color:grid},pointLabels:{color:sub,font:{size:12}}}}}});
+          ticks:{display:true,backdropColor:'transparent',color:sub,font:{size:10},callback:v=>`${v} ${TIER[v]||''}`},grid:{color:grid},angleLines:{color:grid},pointLabels:{color:sub,font:{size:NARROW?11:12}}}}}});
   } else kill('cRadar');
   if(gate('gCat',F,GATE.cat,'The category table'))
     $('catTable').innerHTML=`<table><tr><th>Category</th><th class="n">Answers</th><th class="n">Avg</th><th class="n">85+</th><th class="n">10 or less</th><th class="n">Misses</th></tr>`+
@@ -1067,7 +1067,7 @@ function moveDays(){const d=sorted();if(moveMode==='all'||!d.length)return d;con
 let moveSizeT=0;
 async function updMoveSize(){if(!IS_SITE)return;const t=++moveSizeT,ds=moveDays();if(!ds.length){$('moveSize').textContent='There are no dives to send yet.';return}
   const len=(await packMove(ds)).length;if(t!==moveSizeT)return;
-  $('moveSize').textContent=`${ds.length} dive${ds.length>1?'s':''} (#${ds[0].day}–#${ds.at(-1).day}), a link of about ${len.toLocaleString('en')} characters.`+(len>8000?' Some chat apps cut off very long links; sending only recent dives, or Export backup, avoids that.':'')}
+  $('moveSize').textContent=`${ds.length} dive${ds.length>1?'s':''} (#${ds[0].day}–#${ds.at(-1).day}), a link of about ${len.toLocaleString('en')} characters.`+(len>8000?' Some chat apps cut off very long links; sending only recent dives, or a backup file, avoids that.':'')}
 $('moveSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;moveMode=b.dataset.m;$('moveSeg').querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});$('moveInfo').textContent='';updMoveSize()};
 $('btnMove').onclick=async()=>{if(DEMO)return;const ds=moveDays();if(!ds.length){$('moveInfo').textContent='There are no dives to send yet.';return}
   const link=await packMove(ds),n=ds.length,note=`Link for ${n} dive${n>1?'s':''} ready.`;
