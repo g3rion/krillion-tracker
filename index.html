@@ -26,6 +26,7 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .two{grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))}
 .tscroll{overflow-x:auto;max-width:100%}
+.tscroll.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
 .banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:16px;border:1px solid var(--acc);border-radius:10px;background:var(--chip)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:70px 12px 20px;z-index:30;overflow:auto}
 .modal.hidden{display:none}
@@ -51,6 +52,7 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
 .cal .c.off{opacity:.35}.cal .c.blank{border:0}
 .cal .c b{font-size:15px}
 .mt th,.mt td{white-space:nowrap}
+@media (max-width:600px){.mt td{white-space:normal}.mt td:first-child{min-width:96px}}
 @media (max-width:600px){.rounds tr:first-child{display:none}.rounds tr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:3px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .rounds td{border:0;padding:0;text-align:left}.rounds td:nth-child(1){grid-column:1;grid-row:1}.rounds td:nth-child(2){grid-column:2/4;grid-row:1}
 .rounds td:nth-child(3){grid-column:2;grid-row:2;font-weight:600}.rounds td:nth-child(4){grid-column:3;grid-row:2;text-align:right}
@@ -69,7 +71,7 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
  .ed td:nth-child(1){grid-row:1/3}.ed td:nth-child(2),.ed td:nth-child(3){grid-column:2/4}.ed td:nth-child(4){grid-column:2}.ed td:nth-child(5){grid-column:3}.ed td:nth-child(6){grid-column:2}.ed td:nth-child(7){grid-column:3}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .card h2{font-size:15px;margin:0 0 10px;font-weight:600}
-.kpi .l{font-size:12px;color:var(--sub)}.kpi .v{font-size:26px;font-weight:600}.kpi .s{font-size:12px;color:var(--mut)}
+.kpi .l{font-size:12px;color:var(--sub)}.kpi .v{font-size:26px;font-weight:600;white-space:nowrap}.kpi .s{font-size:12px;color:var(--mut)}
 .chart{position:relative;height:300px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -128,6 +130,8 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 .diag ul{margin:6px 0;padding-left:0;list-style:none}.diag li{margin:3px 0}
 .diag pre{margin:6px 0 0;padding:8px 10px;background:var(--chip);border-radius:8px;font-size:12px;white-space:pre-wrap;max-height:180px;overflow:auto}
 .welcome{max-width:560px;margin:0 auto;text-align:left}
+button:disabled{opacity:.45;cursor:default}
+.cl details:last-child{border-bottom:0}.cl summary{padding:4px 0}.cl summary::after{content:"›";margin-left:auto;font-size:20px;line-height:1;color:var(--sub);transition:transform .15s}.cl details[open] summary::after{transform:rotate(90deg)}.cl ul{margin:4px 0 8px;padding-left:20px}.cl .tag{font-size:12px;color:var(--sub);font-weight:400}
 .lnk{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
 .mg h3{font-size:15px;margin:14px 0 4px}.mg ol{margin:0 0 6px;padding-left:20px}.mg li{margin:3px 0}.mg .muted{font-size:14px}
 .modal-box.tall{max-height:88vh;overflow:auto}
@@ -164,7 +168,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 </div>
 
 <section id="v-dash">
-  <div id="emptyMsg" class="hidden" style="padding:28px 0"><div class="welcome card"><h2 style="font-size:20px;margin:0 0 8px">Welcome to Trackrill</h2><p style="margin:0">Trackrill turns your daily Krillion results into stats and fun facts. Adding a day takes about 20 seconds:</p><ul><li>finish your dive on krillion.io and copy the results page</li><li>paste it in <b>Add day</b> and tap <b>Save</b></li></ul><p class="muted" style="margin:0 0 14px">Each day you add builds up your stats; no archive needed. Everything stays on this device.</p><div class="row"><button class="b" id="tourStart">Show me how</button><button class="o" id="demoOpen">See an example dashboard</button></div><p style="margin:14px 0 0">Already use Trackrill on another phone or computer? <button class="lnk" id="moveHelpWelcome">Move your dives here</button></p></div></div>
+  <div id="emptyMsg" class="hidden" style="padding:28px 0"><div class="welcome card"><h2 style="font-size:20px;margin:0 0 8px">Welcome to Trackrill</h2><p style="margin:0">Trackrill turns your daily Krillion results into stats and fun facts. Adding a day takes about 20 seconds:</p><ul><li>finish your dive on krillion.io and copy the results page</li><li>paste it in <b>Add day</b> and <span class="tw">tap</span> <b>Save</b></li></ul><p class="muted" style="margin:0 0 14px">Each day you add builds up your stats; no archive needed. Everything stays on this device.</p><div class="row"><button class="b" id="tourStart">Show me how</button><button class="o" id="demoOpen">See an example dashboard</button></div><p style="margin:14px 0 0">Already use Trackrill on another phone or computer? <button class="lnk" id="moveHelpWelcome">Move your dives here</button></p></div></div>
   <div id="dashBody">
   <div id="reminder"></div>
   <div id="bkReminder"></div>
@@ -180,7 +184,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <div class="card" id="gRec"><h2>Personal records</h2><div class="gbody tscroll" id="records"></div><div class="glock"></div></div>
   </div>
   <div class="grid two" style="margin-top:16px">
-    <div class="card" id="gRadar"><h2>Skill web: average points per answer, by category</h2><p class="muted" style="margin:-4px 0 6px;font-size:13px">Rings mark the tiers. Tap a category to see its answers.</p><div class="gbody"><div class="chart"><canvas id="cRadar"></canvas></div></div><div class="glock"></div></div>
+    <div class="card" id="gRadar"><h2>Skill web: average points per answer, by category</h2><p class="muted" style="margin:-4px 0 6px;font-size:13px">Rings mark the tiers. <span class="tw">Tap</span> a category to see its answers.</p><div class="gbody"><div class="chart"><canvas id="cRadar"></canvas></div></div><div class="glock"></div></div>
     <div class="card" id="gCat"><h2>Categories</h2><div class="gbody tscroll" id="catTable"></div><div class="glock"></div></div>
   </div>
   <div class="card" id="gSw" style="margin-top:16px"><h2>Question types: where you score and where you struggle</h2><div class="gbody" id="sw"></div><div class="glock"></div></div>
@@ -274,7 +278,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <h2>Move to another device</h2>
     <p style="margin-top:0">The easiest way is to send a backup file. <button class="lnk" id="moveHelpData">See how, step by step</button></p>
     <h3 style="font-size:15px;margin:12px 0 4px">Or send a link</h3>
-    <p class="muted" style="margin-top:0">Best for a few days, because some chat apps cut long messages (Telegram, Discord, Messenger, SMS). Makes a link that carries your dives. Open it on the other phone or computer and they’re added to what’s there. If the other device already has your older dives, send only the recent ones for a much shorter link. The dives ride after the “#” in the link, the part browsers never send to a website. On iPhone, links open in Safari rather than the installed app, so send a backup file there.</p>
+    <p class="muted" style="margin-top:0">Best for a few days, since some chat apps cut long messages. Open it on the other device and the dives are added to what’s there. They travel inside the link itself, not through any server. iPhone opens links in Safari, not the installed app, so send a backup file there.</p>
     <div class="seg" id="moveSeg" role="group" aria-label="Which dives to send"><button data-m="all" class="on" aria-pressed="true">All dives</button><button data-m="30" aria-pressed="false">Last 30 days</button><button data-m="7" aria-pressed="false">Last 7 days</button></div>
     <p class="muted" id="moveSize" style="margin:8px 0"></p>
     <button class="b" id="btnMove">Send these dives</button>
@@ -288,7 +292,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <div class="row"><div class="seg" id="themeSeg"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div><span class="muted">Auto follows your device’s setting.</span></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h2>Version <span id="verNo"></span></h2>
-    <ul class="tight muted" id="changelog" style="margin-bottom:0"></ul>
+    <p class="muted" style="margin:0 0 4px"><span class="tw">Tap</span> a version to see what changed.</p><div class="cl" id="changelog"></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h2>Reset</h2>
     <p class="muted" style="margin-top:0">Deletes every saved day from this browser. Export a backup first if you want to keep it.</p>
