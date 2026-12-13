@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 (13 December 2026)
+
+- Version history in Settings is now a short list of version numbers. Open one to see what changed in it.
+- Tips and buttons say "tap" on phones and tablets and "click" on computers (detected from the main pointer), for example "Tap again to delete" or "Click again to delete". Steps that only happen on a phone, like installing on Android or iPhone, still say tap.
+
 ## 1.5.0 (13 December 2026)
 
 Easier for new players.
