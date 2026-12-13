@@ -26,6 +26,7 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .two{grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))}
 .tscroll{overflow-x:auto;max-width:100%}
+.tscroll.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
 .banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:16px;border:1px solid var(--acc);border-radius:10px;background:var(--chip)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:70px 12px 20px;z-index:30;overflow:auto}
 .modal.hidden{display:none}
@@ -51,6 +52,7 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
 .cal .c.off{opacity:.35}.cal .c.blank{border:0}
 .cal .c b{font-size:15px}
 .mt th,.mt td{white-space:nowrap}
+@media (max-width:600px){.mt td{white-space:normal}.mt td:first-child{min-width:96px}}
 @media (max-width:600px){.rounds tr:first-child{display:none}.rounds tr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:3px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .rounds td{border:0;padding:0;text-align:left}.rounds td:nth-child(1){grid-column:1;grid-row:1}.rounds td:nth-child(2){grid-column:2/4;grid-row:1}
 .rounds td:nth-child(3){grid-column:2;grid-row:2;font-weight:600}.rounds td:nth-child(4){grid-column:3;grid-row:2;text-align:right}
@@ -69,7 +71,7 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
  .ed td:nth-child(1){grid-row:1/3}.ed td:nth-child(2),.ed td:nth-child(3){grid-column:2/4}.ed td:nth-child(4){grid-column:2}.ed td:nth-child(5){grid-column:3}.ed td:nth-child(6){grid-column:2}.ed td:nth-child(7){grid-column:3}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .card h2{font-size:15px;margin:0 0 10px;font-weight:600}
-.kpi .l{font-size:12px;color:var(--sub)}.kpi .v{font-size:26px;font-weight:600}.kpi .s{font-size:12px;color:var(--mut)}
+.kpi .l{font-size:12px;color:var(--sub)}.kpi .v{font-size:26px;font-weight:600;white-space:nowrap}.kpi .s{font-size:12px;color:var(--mut)}
 .chart{position:relative;height:300px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -276,7 +278,7 @@ button:disabled{opacity:.45;cursor:default}
     <h2>Move to another device</h2>
     <p style="margin-top:0">The easiest way is to send a backup file. <button class="lnk" id="moveHelpData">See how, step by step</button></p>
     <h3 style="font-size:15px;margin:12px 0 4px">Or send a link</h3>
-    <p class="muted" style="margin-top:0">Best for a few days, because some chat apps cut long messages (Telegram, Discord, Messenger, SMS). Makes a link that carries your dives. Open it on the other phone or computer and they’re added to what’s there. If the other device already has your older dives, send only the recent ones for a much shorter link. The dives ride after the “#” in the link, the part browsers never send to a website. On iPhone, links open in Safari rather than the installed app, so send a backup file there.</p>
+    <p class="muted" style="margin-top:0">Best for a few days, since some chat apps cut long messages. Open it on the other device and the dives are added to what’s there. They travel inside the link itself, not through any server. iPhone opens links in Safari, not the installed app, so send a backup file there.</p>
     <div class="seg" id="moveSeg" role="group" aria-label="Which dives to send"><button data-m="all" class="on" aria-pressed="true">All dives</button><button data-m="30" aria-pressed="false">Last 30 days</button><button data-m="7" aria-pressed="false">Last 7 days</button></div>
     <p class="muted" id="moveSize" style="margin:8px 0"></p>
     <button class="b" id="btnMove">Send these dives</button>
