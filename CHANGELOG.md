@@ -4,6 +4,7 @@
 
 - Version history in Settings is now a short list of version numbers. Open one to see what changed in it.
 - Tips and buttons say "tap" on phones and tablets and "click" on computers (detected from the main pointer), for example "Tap again to delete" or "Click again to delete". Steps that only happen on a phone, like installing on Android or iPhone, still say tap.
+- Depth landmarks spread out for the first couple of years. New: the length of the Thames (346 km), Hubble's orbit (483 km), the length of Lake Baikal (636 km), the Oder (840 km), the Vistula (1,047 km) and the Dnieper (2,201 km). The Statue of Liberty and the Eiffel Tower are gone, because everyone passed them on day one. The Burj Khalifa stays, so even a weak first dive gets a "Passed" chip.
 
 ## 1.5.0 (13 December 2026)
 
