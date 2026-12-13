@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.0 (13 December 2026)
+
+Quicker daily use, mostly on Android.
+
+- Share into Trackrill: on krillion.io, select the results text, tap Share, then Trackrill, and the day opens already read. Works once Trackrill is installed from Chrome or Samsung Internet on Android
+- Edit a saved day: day number, score, "better than", and each round's question, answer, points, category, "not accepted" and Polish tag. Delete asks you to tap again to confirm, and every save, edit, delete, import and reset can be undone from the bar at the bottom for 10 seconds
+- Notes on a day: a short line of your own, shown in the day view and searchable in History
+- Long-press shortcuts on the app icon: "Add today's dive" and "Calendar"
+- Tidier header: only "Trackrill" and the day count. Backup is now Settings (backup, theme, version, changelog), and the calendar is a List / Calendar switch at the top of History
+- Add day: clearer steps that match the buttons, and text pasted from the keyboard's clipboard bar (e.g. Gboard) is read straight away too
+- Removed the "Better than X% of players" chart; the average stays in the top numbers and on each day
+- Faster with long histories: tested with 800 dives; History shows 60 days at a time with "Show more", and builds a day's answers only when you open it
+- The changelog in the app no longer shows release dates (they stay in this file)
+
+## 1.3.2 (13 December 2026)
+
+- Backup tab: "Last backup" now counts calendar days in your own time zone, so a backup made last night shows as "yesterday" instead of "today". It also shows the date, e.g. "yesterday (12 Dec 2026)", and refreshes each time you open the tab
+
 ## 1.3.1 (12 December 2026)
 
 Small fixes and polish.

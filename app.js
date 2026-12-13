@@ -2,6 +2,9 @@ const KEY='krillion-tracker-blank-v1';
 const CATS=["Geography","Brands & tech","Entertainment","Sports","Food & drink","Nature & science","People & society","Everyday & general"];
 const BASE_DAY=90, BASE_DATE=Date.UTC(2026,9,13);
 const RULES=JSON.parse(document.getElementById('rules').textContent).map(([c,r])=>[c,new RegExp(r,'i')]);
+// which sub-topics a question belongs to, remembered per question so long histories render quickly
+const subMemo=new Map();
+function subsOf(q){let v=subMemo.get(q);if(!v){v=SUBS.map(([,re])=>re.test(q));subMemo.set(q,v)}return v}
 const LETTER=/letter|starts? with|starting with|ends? (?:in|with)|ending in|syllable|containing "|wordle|spell|in its name|one-word/i;
 const SUBS=[["Movies & TV",/movie|film|\btv\b|show\b|series|netflix|imdb|comedy|horror|rom-com|sci-fi|anime|cartoon|acted|directed/i],
  ["Video games",/video game|\bgames?\b|pok[eé]mon|minecraft|fortnite|nintendo|smash bros|valorant|playable|\bwii\b/i],
@@ -55,14 +58,16 @@ const PL_WORD=/\bpol(and|ish|ska|ski|skie|sk[ai])\b/i, PL_MAYBE=/(sz|cz|rz|dz|wi
 const DATA_V=2;
 function migrate(d){if((+d.v||1)<2){const P=RULES.find(x=>x[0]==='People & society');if(P)d.days.forEach(x=>(x.rounds||[]).forEach(r=>{if(r.cat==='Everyday & general'&&P[1].test(r.q))r.cat='People & society'}))}d.v=DATA_V;return d}
 const guessCat=q=>guessCatInfo(q).cat;
-const APP_VERSION='1.3.1';
-const CHANGELOG=[['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
+const APP_VERSION='1.4.0';
+const CHANGELOG=[['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
  ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
  ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
  ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
 function normDay(d){if(!d||typeof d.day!=='number'||!isFinite(d.day)||typeof d.total!=='number'||!isFinite(d.total))return null;
   const rounds=Array.isArray(d.rounds)?d.rounds.filter(r=>r&&typeof r==='object').map(r=>({q:String(r.q??''),a:String(r.a??''),p:[0,10,30,60,85,100].includes(+r.p)?+r.p:0,picks:Number.isFinite(r.picks)?r.picks:null,un:!!r.un,cat:CATS.includes(r.cat)?r.cat:guessCat(String(r.q??'')),pl:!!r.pl,...(r.chk?{chk:true}:{})})):[];
-  return {day:Math.round(d.day),total:Math.max(0,Math.round(d.total)),pct:Number.isFinite(d.pct)?d.pct:null,rounds:rounds.length===7?rounds:[]}}
+  const note=typeof d.note==='string'?d.note.trim().slice(0,NOTE_MAX):'';
+  return {day:Math.round(d.day),total:Math.max(0,Math.round(d.total)),pct:Number.isFinite(d.pct)?d.pct:null,rounds:rounds.length===7?rounds:[],...(note?{note}:{})}}
+const NOTE_MAX=300;
 
 let store=load();
 function seed(){return migrate({v:1,days:JSON.parse(document.getElementById('seed').textContent)}).days}
@@ -184,9 +189,8 @@ function renderDash(){
   const days=sorted(); const full=days.filter(d=>d.rounds&&d.rounds.length===7); const R=allRounds(full); const tot=days.map(d=>d.total);
   const empty=!days.length;
   $('emptyMsg').classList.toggle('hidden',!empty); $('dashBody').classList.toggle('hidden',empty);
-  if(empty){$('hdr').textContent='';Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k]});return}
+  if(empty){Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k]});return}
   const N=days.length, F=full.length;
-  $('hdr').textContent=`${N} day${N>1?'s':''} · #${days[0].day}–#${days.at(-1).day}`;
   renderReminder(days); renderBkReminder(days); renderMonth(days);
   const grid=css('--line'), sub=css('--sub'), acc=css('--acc'), acc2=css('--acc2');
   const avgAll=mean(R.map(r=>r.p));
@@ -251,16 +255,6 @@ function renderDash(){
       scales:{x:{ticks:{color:sub,maxTicksLimit:14},grid:{display:false}},y:{min:0,max:700,ticks:{color:sub,stepSize:100},grid:{color:grid}}}}});
   } else kill('cTrend');
 
-  // percentile per dive
-  const pd=days.filter(d=>d.pct!=null);
-  if(gate('gPct',pd.length,GATE.pct,'The percentile chart')){
-    const pv=pd.map(d=>d.pct);
-    const ds=[{label:'Better than',data:pv,borderColor:acc,backgroundColor:acc,borderWidth:1.5,pointRadius:pd.length>60?1.5:2.5,tension:0}];
-    if(pd.length>=7) ds.push({label:'7-dive average',data:pv.map((_,i)=>r0(mean(pv.slice(Math.max(0,i-6),i+1)))),borderColor:acc2,borderWidth:2.5,pointRadius:0,borderDash:[6,4],tension:.3});
-    chart('cPct',{type:'line',data:{labels:pd.map(d=>'#'+d.day),datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:ds.length>1,labels:{color:sub}},tooltip:{callbacks:{title:it=>{const d=pd[it[0].dataIndex];return `Day #${d.day} · ${fmtDate(d.day)}`},label:c=>`${c.dataset.label}: ${c.raw}% of players`}}},
-      scales:{x:{ticks:{color:sub,maxTicksLimit:10},grid:{display:false}},y:{min:0,max:100,ticks:{color:sub,stepSize:20,callback:v=>v+'%'},grid:{color:grid}}}}});
-  } else kill('cPct');
   renderRecap(days); renderRecords(days,full,best,bestDays,pcts);
 
   // categories
@@ -275,7 +269,7 @@ function renderDash(){
     const rmax=TICKS.find(v=>v>=top)||100;
     chart('cRadar',{type:'radar',data:{labels:byCat.map(lab),datasets:ds},
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
-        onClick:(e,els)=>{if(!els.length)return;const c=CATS[els[0].index];$('fCat').value=c;showView('hist');renderHist()},
+        onClick:(e,els)=>{if(!els.length)return;const c=CATS[els[0].index];$('fCat').value=c;histMax=HIST_STEP;showView('hist');setHistMode('list')},
         onHover:(e,els)=>{e.native&&e.native.target&&(e.native.target.style.cursor=els.length?'pointer':'default')},
         plugins:{legend:{display:show30,labels:{color:sub,boxWidth:14}},tooltip:{callbacks:{title:it=>byCat[it[0].dataIndex].c,
           label:c=>{const x=(c.datasetIndex?by30:byCat)[c.dataIndex];return `${c.dataset.label}: ${c.raw} avg · ${x.n} answers`},footer:()=>'Tap to see these answers'}}},
@@ -289,7 +283,7 @@ function renderDash(){
 
   // question types
   const minSub=Math.max(5,Math.ceil(R.length*0.03));
-  const subStats=SUBS.map(([n,re])=>stat(n,R.filter(r=>re.test(r.q))));
+  const subStats=SUBS.map(([n],i)=>stat(n,R.filter(r=>subsOf(r.q)[i])));
   if(gate('gSw',F,GATE.sw,'Strong and weak question types')){
     const pool=subStats.filter(x=>x.n>=minSub).sort((a,b)=>b.avg-a.avg);
     const pl=R.filter(r=>r.pl), npl=R.filter(r=>!r.pl);
@@ -513,10 +507,11 @@ function roundRow(r,di,ri,prefix){
 const roundCols='<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>';
 const roundHead=roundCols+`<tr><th class="n">#</th><th>Question</th><th>Answer</th><th class="n">Pts</th><th>Category</th><th>PL</th></tr>`;
 $('btnParse').onclick=()=>{
+  pasteLen=$('paste').value.length;
   const {days,problems}=parseText($('paste').value);
   pending=days;
   if(!days.length&&problems.length){alertMsg('parseMsg',problems.join('; ')+'.',true);$('preview').innerHTML='';return}
-  if(!days.length){alertMsg('parseMsg','No Krillion results found in the pasted text. Copy the whole results page, including the "KRILLION … Day #" header.',true);$('preview').innerHTML='';return}
+  if(!days.length){const v=$('paste').value.trim();alertMsg('parseMsg',/^\S*https?:\/\/\S+$/.test(v)?'That’s only a link, not the results text. On krillion.io, select the whole results text and share or copy that instead.':'No Krillion results found in the pasted text. Copy the whole results page, including the "KRILLION … Day #" header.',true);$('preview').innerHTML='';return}
   const have=new Set(store.days.map(d=>d.day));
   const dup=days.filter(d=>have.has(d.day)).map(d=>'#'+d.day);
   let m=`Found ${days.length} day${days.length>1?'s':''}.`;
@@ -530,20 +525,25 @@ $('btnParse').onclick=()=>{
   $('btnDiscard').onclick=()=>$('btnClear').click();
   $('preview').scrollIntoView({block:'start',behavior:'smooth'});
   $('btnSave').onclick=()=>{
-    for(const d of pending){d.rounds.forEach(r=>delete r.plq);store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}
-    save();if(IS_SITE)askPersist();alertMsg('parseMsg',`Saved ${pending.length} day${pending.length>1?'s':''}.`,false);
-    pending=[];$('preview').innerHTML='';$('paste').value='';prefillQuick();renderAll();
+    const n=pending.length,list=pending;
+    commit(`Saved ${n} day${n>1?'s':''}.`,()=>{for(const d of list){d.rounds.forEach(r=>delete r.plq);const old=store.days.find(x=>x.day===d.day);if(old&&old.note&&!d.note)d.note=old.note;store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}});
+    if(IS_SITE)askPersist();alertMsg('parseMsg',`Saved ${n} day${n>1?'s':''}.`,false);
+    pending=[];$('preview').innerHTML='';$('paste').value='';prefillQuick();
   };
 };
 $('paste').addEventListener('paste',()=>setTimeout(()=>{if($('paste').value.trim())$('btnParse').click()},0));
-$('btnClear').onclick=()=>{$('paste').value='';$('preview').innerHTML='';$('parseMsg').textContent='';pending=[]};
+// keyboards like Gboard insert clipboard text without a paste event: read any big insert that looks like a results page
+let pasteLen=0;$('paste').addEventListener('input',e=>{const v=$('paste').value,grew=v.length-pasteLen;pasteLen=v.length;
+  if(e.inputType==='insertFromPaste')return;
+  if(grew>=40&&/KRILLION/i.test(v)&&/(Day|Dive)\s*#\d+/i.test(v))setTimeout(()=>$('btnParse').click(),0)});
+$('btnClear').onclick=()=>{$('paste').value='';pasteLen=0;$('preview').innerHTML='';$('parseMsg').textContent='';pending=[]};
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.dataset||!t.dataset.k)return;
   const list=t.dataset.k==='p'?pending:null;
   const day=list?list[+t.dataset.d]:store.days.find(d=>d.day===+t.dataset.d);
   if(!day)return; const r=day.rounds[+t.dataset.r];
   if(t.dataset.f==='cat'){r.cat=t.value;clearChk(t,day,r)} else {r.pl=t.checked;delete r.plq;const q=t.parentNode.querySelector('.plq');if(q)q.remove()}
-  if(!list){save();renderDash()}
+  if(!list)save();
 });
 function clearChk(el,day,r){delete r.chk;const det=el.closest('details'),b=el.closest('td').querySelector('.chkok');if(b)b.remove();
   if(det&&!day.rounds.some(x=>x.chk)){const s=[...det.querySelectorAll('summary .pill')].find(x=>x.textContent==='category check');if(s)s.remove()}}
@@ -553,7 +553,7 @@ document.addEventListener('click',e=>{
   const list=t.dataset.k==='p'?pending:null;
   const day=list?list[+t.dataset.d]:store.days.find(d=>d.day===+t.dataset.d);
   if(!day)return;clearChk(t,day,day.rounds[+t.dataset.r]);
-  if(!list){save();renderDash()}
+  if(!list)save();
 });
 function prefillQuick(){const d=sorted();const n=d.length?d.at(-1).day+1:BASE_DAY;$('qDay').value=n;$('qDate').textContent=fmtDate(n)}
 $('qDay').oninput=()=>{const n=+$('qDay').value;const ok=$('qDay').value!==''&&Number.isInteger(n)&&n>=1;$('qDate').textContent=ok?fmtDate(n):'';$('qDay').style.borderColor=ok||$('qDay').value===''?'':'var(--bad)'};
@@ -564,46 +564,64 @@ $('btnQuick').onclick=()=>{
   if($('qScore').value===''||!Number.isInteger(s)||s<0||s>700||s%5){alertMsg('quickMsg','Enter a score between 0 and 700, in steps of 5.',true);return}
   const ex=store.days.find(d=>d.day===n);
   if(ex&&ex.rounds&&ex.rounds.length){alertMsg('quickMsg',`Day #${n} already has full answers saved; not overwritten.`,true);return}
-  store.days=store.days.filter(d=>d.day!==n);store.days.push({day:n,total:s,pct:null,rounds:[]});
-  save();alertMsg('quickMsg',`Saved day #${n}: ${s} points.`,false);$('qScore').value='';prefillQuick();renderAll();
+  commit(`Saved day #${n}.`,()=>{store.days=store.days.filter(d=>d.day!==n);store.days.push({day:n,total:s,pct:null,rounds:[],...(ex&&ex.note?{note:ex.note}:{})})});
+  alertMsg('quickMsg',`Saved day #${n}: ${s} points.`,false);$('qScore').value='';prefillQuick();
 };
 
 /* ---------- history ---------- */
+let histMode='list';const HIST_STEP=60;let histMax=HIST_STEP;
+const dayRows=d=>d.rounds&&d.rounds.length?`<div class="tscroll"><table class="pv" style="margin:8px 0">${roundHead}${d.rounds.map((r,ri)=>roundRow(r,d.day,ri,'h')).join('')}</table></div>`:'';
+const noteHtml=d=>d.note?`<div class="note" style="margin:8px 0">${esc(d.note)}</div>`:'';
+const histBtns=d=>`<div class="row" style="margin:4px 0 8px"><button class="o" data-open="${d.day}">Open day view</button><button class="o danger" data-del="${d.day}">Delete day #${d.day}</button></div>`;
 function renderHist(){
+  if(histMode==='cal'){const ds=sorted();if(ds.length)renderCal(ds);else{$('calTitle').textContent='';$('calPrev').disabled=$('calNext').disabled=true;$('calGrid').innerHTML='<p class="muted">No days logged yet. Add a day first.</p>'}return}
   const q=$('search').value.trim().toLowerCase(), ft=$('fTier').value, fc=$('fCat').value, fp=$('fPl').checked, fk=$('fChk').checked;
-  const filt=!!(q||ft!==''||fc||fp||fk);
+  const filt=!!(q||ft!==''||fc||fp||fk), onlyQ=!(ft!==''||fc||fp||fk);
   const match=r=>(!q||(r.q+' '+r.a).toLowerCase().includes(q))&&(ft===''||r.p===+ft)&&(!fc||r.cat===fc)&&(!fp||r.pl)&&(!fk||r.chk);
-  const days=sorted().reverse().filter(d=>!filt||(d.rounds||[]).some(match));
-  const nr=filt?days.reduce((a,d)=>a+d.rounds.filter(match).length,0):0;
-  $('fCount').textContent=filt?`${nr} answer${nr===1?'':'s'} on ${days.length} day${days.length===1?'':'s'}`:'';
-  $('histList').innerHTML=days.length?days.map(d=>`<details${filt?' open':''}><summary><b style="min-width:60px">#${d.day}</b><span class="muted" style="min-width:110px">${fmtDate(d.day)}</span><b style="color:${TC[bearing(d.total).t]}">${d.total}</b>${d.pct!=null?`<span class="muted">better than ${d.pct}%</span>`:''}${d.rounds&&d.rounds.length?'':'<span class="pill">score only</span>'}${(d.rounds||[]).some(r=>r.chk)?'<span class="pill">category check</span>':''}</summary>
-    ${d.rounds&&d.rounds.length?`<div class="tscroll"><table class="pv" style="margin:8px 0">${roundHead}${d.rounds.map((r,ri)=>(!filt||match(r))?roundRow(r,d.day,ri,'h'):'').join('')}</table></div>`:''}
-    <div class="row" style="margin:4px 0 8px"><button class="o" data-open="${d.day}">Open day view</button><button class="o danger" data-del="${d.day}">Delete day #${d.day}</button></div></details>`).join(''):'<p class="muted">Nothing found.</p>';
+  const noteHit=d=>!!(q&&onlyQ&&d.note&&d.note.toLowerCase().includes(q));
+  const days=sorted().reverse().filter(d=>!filt||noteHit(d)||(d.rounds||[]).some(match));
+  const shown=days.slice(0,histMax);
+  const nr=filt?days.reduce((a,d)=>a+(d.rounds||[]).filter(match).length,0):0, nn=filt?days.filter(noteHit).length:0;
+  $('fCount').textContent=filt?`${nr} answer${nr===1?'':'s'}${nn?` and ${nn} note${nn===1?'':'s'}`:''} on ${days.length} day${days.length===1?'':'s'}`:'';
+  // unfiltered: each day's table is built only when it is opened, so long histories stay quick
+  $('histList').innerHTML=days.length?shown.map(d=>`<details data-day="${d.day}"${filt?' open':''}><summary><b style="min-width:60px">#${d.day}</b><span class="muted" style="min-width:110px">${fmtDate(d.day)}</span><b style="color:${TC[bearing(d.total).t]}">${d.total}</b>${d.pct!=null?`<span class="muted">better than ${d.pct}%</span>`:''}${d.rounds&&d.rounds.length?'':'<span class="pill">score only</span>'}${d.note?'<span class="pill">note</span>':''}${(d.rounds||[]).some(r=>r.chk)?'<span class="pill">category check</span>':''}</summary>
+    ${filt?`${noteHtml(d)}${(d.rounds||[]).some(match)?`<div class="tscroll"><table class="pv" style="margin:8px 0">${roundHead}${d.rounds.map((r,ri)=>match(r)?roundRow(r,d.day,ri,'h'):'').join('')}</table></div>`:''}${histBtns(d)}`:''}</details>`).join('')+(shown.length<days.length?`<button class="o" id="histMore" style="margin-top:10px">Show ${Math.min(HIST_STEP,days.length-shown.length)} more of ${days.length-shown.length} days</button>`:''):'<p class="muted">Nothing found.</p>';
+  if($('histMore'))$('histMore').onclick=()=>{histMax+=HIST_STEP;renderHist()};
 }
+$('histList').addEventListener('toggle',e=>{const det=e.target;if(!det.open||det.dataset.filled||det.querySelector('[data-open]'))return;
+  const d=store.days.find(x=>x.day===+det.dataset.day);if(!d)return;det.dataset.filled='1';det.insertAdjacentHTML('beforeend',noteHtml(d)+dayRows(d)+histBtns(d))},true);
 $('fTier').innerHTML+= [100,85,60,30,10,0].map(x=>`<option value="${x}">${TIER[x]} (${x})</option>`).join('');
 $('fCat').innerHTML+= CATS.map(c=>`<option>${esc(c)}</option>`).join('');
-['fTier','fCat','fPl','fChk'].forEach(id=>$(id).onchange=renderHist);
-$('fReset').onclick=()=>{$('search').value='';$('fTier').value='';$('fCat').value='';$('fPl').checked=false;$('fChk').checked=false;renderHist()};
-$('search').oninput=renderHist;
+const refilter=()=>{histMax=HIST_STEP;renderHist()};
+['fTier','fCat','fPl','fChk'].forEach(id=>$(id).onchange=refilter);
+$('fReset').onclick=()=>{$('search').value='';$('fTier').value='';$('fCat').value='';$('fPl').checked=false;$('fChk').checked=false;refilter()};
+let searchT=null;$('search').oninput=()=>{clearTimeout(searchT);searchT=setTimeout(refilter,150)};
 $('btnRotate').onclick=()=>{funNext=true;renderDash()};
+function setHistMode(m){histMode=m;$('histCalWrap').classList.toggle('hidden',m!=='cal');$('histListWrap').classList.toggle('hidden',m==='cal');
+  $('histSeg').querySelectorAll('button').forEach(b=>{const on=b.dataset.hm===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});renderHist()}
+$('histSeg').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.hm!==histMode){if(b.dataset.hm==='cal')calYM=null;setHistMode(b.dataset.hm)}};
 $('calPrev').onclick=()=>{calYM--;renderCal(sorted())};$('calNext').onclick=()=>{calYM++;renderCal(sorted())};
-function openCal(){const days=sorted();$('calModal').classList.remove('hidden');
-  if(!days.length){$('calTitle').textContent='';$('calPrev').disabled=$('calNext').disabled=true;$('calGrid').innerHTML='<p class="muted">No days logged yet. Add a day first.</p>'}
-  else{const cur=views.find(v=>!$('v-'+v).classList.contains('hidden'));calYM=cur==='day'&&dayOpen!=null?ymOf(dayOpen):null;renderCal(days)}
-  $('calClose').focus()}
-function closeCal(){fadeHide($('calModal'),'closing')}
-$('btnCal').onclick=openCal; $('calClose').onclick=closeCal;
-$('calModal').onclick=e=>{if(e.target===$('calModal'))closeCal()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calModal').classList.contains('hidden'))closeCal()});
-$('calGrid').onclick=e=>{const c=e.target.closest('[data-open]');if(c){closeCal();openDay(+c.dataset.open)}};
-$('calGrid').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.open){e.preventDefault();closeCal();openDay(+e.target.dataset.open)}};
+$('calGrid').onclick=e=>{const c=e.target.closest('[data-open]');if(c)openDay(+c.dataset.open)};
+$('calGrid').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.open){e.preventDefault();openDay(+e.target.dataset.open)}};
 $('histList').onclick=e=>{
   const o=e.target.closest('[data-open]');if(o){openDay(+o.dataset.open);return}
-  const b=e.target.closest('[data-del]');if(!b)return;
-  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to delete';setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent='Delete day #'+b.dataset.del}},4000);return}
-  store.days=store.days.filter(d=>d.day!==+b.dataset.del);save();renderAll();
+  const b=e.target.closest('[data-del]');if(b&&armDel(b))deleteDay(+b.dataset.del);
 };
 
+/* ---------- edit, delete, undo ---------- */
+let undoSnap=null,toastT=null;
+// every change to saved days goes through here, so it can be undone from the toast
+function commit(msg,fn,after){const snap=JSON.stringify(store.days);fn();save();renderAll();showToast(msg,snap,after)}
+function showToast(msg,snap,after){undoSnap=snap?{snap,after}:null;$('toastTxt').textContent=msg;$('toastUndo').classList.toggle('hidden',!snap);const el=$('toast');el.classList.remove('hidden','fading');replay(el,'viewin');
+  clearTimeout(toastT);toastT=setTimeout(hideToast,snap?10000:2500)}
+function hideToast(){clearTimeout(toastT);undoSnap=null;fadeHide($('toast'))}
+$('toastUndo').onclick=()=>{if(!undoSnap)return;const u=undoSnap;undoSnap=null;store.days=JSON.parse(u.snap).map(normDay).filter(Boolean);save();if(u.after)u.after();renderAll();prefillQuick();showToast('Undone.',null)};
+// delete asks first: the first tap turns the button into “Tap again to delete” for 4 seconds
+function armDel(b){if(b.dataset.armed==='1')return true;const was=b.textContent;b.dataset.armed='1';b.textContent='Tap again to delete';b.classList.add('b');
+  setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent=was;b.classList.remove('b')}},4000);return false}
+function deleteDay(n){const back=!$('v-day').classList.contains('hidden');
+  commit(`Day #${n} deleted.`,()=>{store.days=store.days.filter(d=>d.day!==n)},back?()=>{dayOpen=n;showView('day')}:null);
+  if(back)showView(lastView||'dash')}
 /* ---------- weekly recap and records ---------- */
 const weekStart=n=>n-((dateOf(n).getUTCDay()+6)%7);
 const fmtShort=n=>dateOf(n).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
@@ -666,7 +684,7 @@ $('latestShare').onclick=()=>{const f=sorted().filter(x=>x.rounds&&x.rounds.leng
 /* ---------- day view ---------- */
 let dayOpen=null, lastView='dash';
 function openDay(n){const cur=views.find(v=>!$('v-'+v).classList.contains('hidden'));if(cur&&cur!=='day')lastView=cur;dayOpen=n;showView('day')}
-$('dayBack').onclick=()=>showView(lastView||'dash');
+$('dayBack').onclick=()=>{if(lastView==='hist'&&histMode==='cal'&&dayOpen!=null)calYM=ymOf(dayOpen);showView(lastView||'dash')};
 function stepDay(k){const ds=sorted(),i=ds.findIndex(x=>x.day===dayOpen);if(i<0)return;const j=i+k;if(j>=0&&j<ds.length){dayOpen=ds[j].day;renderDay();window.scrollTo(0,0)}}
 $('dayPrev').onclick=()=>stepDay(-1); $('dayNext').onclick=()=>stepDay(1);
 $('latestOpen').onclick=()=>{const f=sorted().filter(x=>x.rounds&&x.rounds.length===7);if(f.length)openDay(f.at(-1).day)};
@@ -686,12 +704,14 @@ function renderDay(){
   const before=days.slice(0,i).reduce((a,x)=>a+x.total,0)*10, after=before+d.total*10;
   const passed=LANDMARKS.filter(l=>l.m>before&&l.m<=after).map(l=>l.n);
   const fk=x=>x>=1000?`${(x/1000).toLocaleString('en',{maximumFractionDigits:1})} km`:`${r0(x)} m`;
-  let h=`<div class="dv-head"><h2 style="font-size:20px;margin:0">Day #${d.day}</h2><button class="o" id="dayShare" style="padding:4px 10px;font-size:13px">Share</button><span class="muted">${dateOf(d.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
+  let h=`<div class="dv-head"><h2 style="font-size:20px;margin:0">Day #${d.day}</h2><span class="row" style="gap:6px"><button class="o" id="dayShare" style="padding:4px 10px;font-size:13px">Share</button><button class="o" id="dayEdit" style="padding:4px 10px;font-size:13px">Edit</button><button class="o danger" id="dayDel" style="padding:4px 10px;font-size:13px">Delete</button></span><span class="muted">${dateOf(d.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
     <p style="margin:10px 0 4px"><b style="font-size:34px">${d.total}</b> <b style="color:${TC[b.t]};font-size:18px">${b.n}</b> <span class="muted">${esc(b.txt)}</span></p>
     ${d.pct!=null?`<p style="margin:0 0 6px">Better than <b>${d.pct}%</b> of that day’s players${pOthers.length>=3?` <span class="muted">(you usually beat ${r0(mean(pOthers))}%)</span>`:''}</p>`:''}
     ${chips.length?`<p style="margin:0 0 6px">${chips.join(' <span class="muted">·</span> ')}</p>`:''}
-    <p class="muted" style="margin:0 0 12px">Total depth after this dive: ${fk(after)}${passed.length?` · passed ${passed.map(esc).join(', ')}`:''}</p>`;
-  if(!d.rounds||d.rounds.length!==7){$('dayView').innerHTML=h+'<p class="muted">Only the score was logged for this day, so there are no answers to show.</p>';$('dayShare').onclick=()=>openShare(d);return}
+    <p class="muted" style="margin:0 0 12px">Total depth after this dive: ${fk(after)}${passed.length?` · passed ${passed.map(esc).join(', ')}`:''}</p>
+    <div id="noteBox">${d.note?`<div class="note">${esc(d.note)}</div>`:''}<button class="o" id="noteEdit" style="padding:4px 10px;font-size:13px;margin:0 0 12px">${d.note?'Edit note':'Add a note'}</button></div>`;
+  const wire=()=>{$('dayShare').onclick=()=>openShare(d);$('dayEdit').onclick=()=>renderEdit(d);$('dayDel').onclick=e=>{if(armDel(e.currentTarget))deleteDay(d.day)};$('noteEdit').onclick=()=>editNote(d)};
+  if(!d.rounds||d.rounds.length!==7){$('dayView').innerHTML=h+'<p class="muted">Only the score was logged for this day, so there are no answers to show.</p>';wire();return}
   const rs=d.rounds, hasPicks=rs.some(r=>r.picks!=null);
   const ca={};CATS.forEach(c=>{const a=R.filter(r=>r.cat===c&&r.day!==d.day);if(a.length>=MINC)ca[c]=mean(a.map(r=>r.p))});
   h+=`<p style="margin:0 0 10px">${[100,85,60,30,10,0].filter(t=>rs.some(r=>r.p===t)).map(t=>`${tierDot(t)}${rs.filter(r=>r.p===t).length}× ${TIER[t]}`).join(' &nbsp;')}</p>
@@ -701,14 +721,56 @@ function renderDay(){
       <td class="n" style="white-space:nowrap"><b style="color:${TC[r.p]}">${r.p}</b> <span class="muted">${TIER[r.p]}</span></td><td>${esc(r.cat)}</td>
       <td class="n">${dv==null?'<span class="muted">–</span>':sign(r0(dv))}</td>${hasPicks?`<td class="n">${r.picks!=null?r.picks.toLocaleString('en'):'–'}</td>`:''}</tr>`}).join('')}</table></div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">“vs your usual” compares each answer with your average in that category on other days${Object.keys(ca).length<CATS.length?'; – means too few questions in that category yet':''}.</p>`;
-  $('dayView').innerHTML=h;$('dayShare').onclick=()=>openShare(d);
+  $('dayView').innerHTML=h;wire();
+}
+function editNote(d){
+  $('noteBox').innerHTML=`<textarea id="noteText" maxlength="${NOTE_MAX}" style="min-height:70px;font:inherit" placeholder="A line of your own, e.g. played on the bus, knew it but timed out…">${esc(d.note||'')}</textarea>
+    <div class="row" style="margin:6px 0 12px"><button class="b" id="noteSave">Save note</button><button class="o" id="noteCancel">Cancel</button><span class="muted" id="noteLeft"></span></div>`;
+  const ta=$('noteText'),left=()=>{$('noteLeft').textContent=`${NOTE_MAX-ta.value.length} characters left`};left();ta.oninput=left;ta.focus();
+  $('noteCancel').onclick=renderDay;
+  $('noteSave').onclick=()=>{const v=ta.value.trim().slice(0,NOTE_MAX),had=!!d.note;
+    if(v===(d.note||'')){renderDay();return}
+    commit(v?(had?'Note updated.':'Note saved.'):'Note removed.',()=>{const x=store.days.find(y=>y.day===d.day);if(!x)return;if(v)x.note=v;else delete x.note})}}
+// edit a saved day: day number, score or rounds, better-than %
+function renderEdit(d){
+  const full=d.rounds&&d.rounds.length===7, P=[0,10,30,60,85,100];
+  let h=`<h2 style="font-size:20px;margin:0 0 10px">Edit day #${d.day}</h2>
+    <div class="row" style="margin-bottom:10px"><label>Day # <input id="eDay" type="number" min="1" step="1" value="${d.day}" style="width:90px"></label>
+    ${full?`<span>Score <b id="eSum">${d.total}</b> <span class="muted">(sum of the rounds)</span></span>`:`<label>Score <input id="eTotal" type="number" min="0" max="700" step="5" value="${d.total}" style="width:90px"></label>`}
+    <label>Better than <input id="ePct" type="number" min="0" max="100" step="1" value="${d.pct??''}" style="width:70px"> %</label></div>`;
+  if(full)h+=`<div class="tscroll"><table class="ed"><tr><th class="n">#</th><th>Question</th><th>Answer</th><th>Points</th><th>Category</th><th>Not accepted</th><th>PL</th></tr>${d.rounds.map((r,i)=>`<tr>
+    <td class="n">${i+1}</td><td><input type="text" data-e="q" data-i="${i}" value="${esc(r.q)}" aria-label="Question ${i+1}"></td><td><input type="text" data-e="a" data-i="${i}" value="${esc(r.a)}" aria-label="Answer ${i+1}"></td>
+    <td><select data-e="p" data-i="${i}" aria-label="Points ${i+1}">${P.map(x=>`<option value="${x}"${x===r.p?' selected':''}>${x} ${TIER[x]}</option>`).join('')}</select></td>
+    <td><select data-e="cat" data-i="${i}" aria-label="Category ${i+1}">${CATS.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></td>
+    <td><label class="row" style="gap:4px;font-size:13px"><input type="checkbox" data-e="un" data-i="${i}"${r.un?' checked':''}> not accepted</label></td>
+    <td><label class="row" style="gap:4px;font-size:13px"><input type="checkbox" data-e="pl" data-i="${i}"${r.pl?' checked':''}> PL</label></td></tr>`).join('')}</table></div>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">Leave the answer empty if nothing was typed.</p>`;
+  h+=`<div class="row" style="margin-top:12px"><button class="b" id="eSave">Save changes</button><button class="o" id="eCancel">Cancel</button></div><div id="eMsg" class="msg"></div>`;
+  $('dayView').innerHTML=h;window.scrollTo(0,0);
+  const sel=k=>[...$('dayView').querySelectorAll(`[data-e="${k}"]`)];
+  if(full)sel('p').forEach(s=>s.onchange=()=>{$('eSum').textContent=sel('p').reduce((a,x)=>a+ +x.value,0)});
+  $('eCancel').onclick=renderDay;
+  $('eSave').onclick=()=>{
+    const n=Number($('eDay').value), pv=$('ePct').value.trim(), pct=pv===''?null:Number(pv);
+    if($('eDay').value===''||!Number.isInteger(n)||n<1)return alertMsg('eMsg','Enter a day number of 1 or higher.',true);
+    if(n!==d.day&&store.days.some(x=>x.day===n))return alertMsg('eMsg',`Day #${n} is already saved. Delete that day first, or pick another number.`,true);
+    if(pct!=null&&(!Number.isInteger(pct)||pct<0||pct>100))return alertMsg('eMsg','“Better than” must be a whole number from 0 to 100, or empty.',true);
+    let total=d.total,rounds=d.rounds;
+    if(full){rounds=d.rounds.map((r,i)=>{const a=sel('a')[i].value.trim(),un=sel('un')[i].checked||!a,q=sel('q')[i].value.trim()||r.q,cat=sel('cat')[i].value;
+        const o={...r,q,a:a||'—',p:un?0:+sel('p')[i].value,un,cat,pl:!un&&sel('pl')[i].checked};if(cat!==r.cat||q!==r.q)delete o.chk;return o});
+      total=rounds.reduce((a,r)=>a+r.p,0)}
+    else{const s=Number($('eTotal').value);if($('eTotal').value===''||!Number.isInteger(s)||s<0||s>700||s%5)return alertMsg('eMsg','Enter a score between 0 and 700, in steps of 5.',true);total=s}
+    const old=d.day;dayOpen=n;
+    commit(`Day #${n} updated.`,()=>{const x=store.days.find(y=>y.day===old);if(!x)return;Object.assign(x,{day:n,total,pct,rounds})},()=>{dayOpen=old});
+    window.scrollTo(0,0)};
 }
 
 /* ---------- backup ---------- */
 const BK_KEY=KEY+'-lastbackup';
 function lastBackup(){try{const v=+localStorage.getItem(BK_KEY);return v>0?v:null}catch(_){return null}}
-function agoTxt(ms){const n=Math.floor((Date.now()-ms)/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'}
-function renderBackupInfo(){const t=lastBackup();$('backupInfo').textContent=t?`Last backup: ${agoTxt(t)}.`:'No backup made in this browser yet.'}
+function agoTxt(ms){const a=new Date(ms),b=new Date(),n=Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'}
+const bkDate=ms=>new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
+function renderBackupInfo(){const t=lastBackup();$('backupInfo').textContent=t?`Last backup: ${agoTxt(t)} (${bkDate(t)}).`:'No backup made in this browser yet.'}
 function markBackup(){try{localStorage.setItem(BK_KEY,String(Date.now()))}catch(_){}renderBackupInfo();$('bkReminder').innerHTML=''}
 function renderBkReminder(days){const el=$('bkReminder'),t=lastBackup(),due=days.length>=10&&(!t||Date.now()-t>14*864e5);
   el.innerHTML=due?`<div class="banner"><span>${t?`Your last backup was ${agoTxt(t)}.`:'You haven’t made a backup yet.'} A backup keeps your dives safe if this browser’s data is cleared.</span><button class="o" id="goBackup" style="padding:4px 10px">Back up now</button></div>`:'';
@@ -725,48 +787,50 @@ function download(name,text,type){if(DL){DL.save({filename:name,data:text}).catc
 $('btnExport').onclick=()=>{download(bkName(),JSON.stringify(store),'application/json');markBackup();alertMsg('dataMsg','Backup downloaded.',false)};
 $('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store));markBackup();alertMsg('dataMsg','Backup copied. Paste it into a text file to keep it, or into Restore from text.',false)}catch(_){alertMsg('dataMsg','Copying was blocked by the browser. Use Export backup instead.',true)}};
 $('btnPasteRestore').onclick=()=>{try{const d=JSON.parse($('restoreText').value);if(!Array.isArray(d.days))throw 0;
-  const map=new Map(store.days.map(x=>[x.day,x]));const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
-  store.days=[...map.values()];save();renderAll();$('restoreText').value='';alertMsg('dataMsg',`Restored ${ok.length} days (merged with what was here).`,false)}
+  const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;mergeIn(ok,`Restored ${ok.length} days.`);
+  $('restoreText').value='';alertMsg('dataMsg',`Restored ${ok.length} days (merged with what was here).`,false)}
   catch(_){alertMsg('dataMsg','That text is not a Krillion tracker backup.',true)}};
 $('btnCsv').onclick=()=>{
   const rows=[['day','date','round','question','answer','points','category','polish','no_match','picks']];
   for(const d of sorted())(d.rounds||[]).forEach((r,i)=>rows.push([d.day,dateOf(d.day).toISOString().slice(0,10),i+1,r.q,r.a,r.p,r.cat,r.pl?1:0,r.un?1:0,r.picks??'']));
   download('krillion-answers.csv','﻿'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv');
 };
+function mergeIn(list,msg){commit(msg,()=>{const map=new Map(store.days.map(x=>[x.day,x]));list.forEach(x=>map.set(x.day,x));store.days=[...map.values()]})}
 $('fileImport').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.days))throw 0;
-      const map=new Map(store.days.map(x=>[x.day,x]));const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;ok.forEach(x=>map.set(x.day,x));
-      store.days=[...map.values()];save();renderAll();alertMsg('dataMsg',`Imported ${ok.length} days (merged with what was here).`,false)}
+      const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;mergeIn(ok,`Imported ${ok.length} days.`);alertMsg('dataMsg',`Imported ${ok.length} days (merged with what was here).`,false)}
     catch(_){alertMsg('dataMsg','That file is not a Krillion tracker backup.',true)}e.target.value=''};
   rd.readAsText(f);
 };
 $('btnReset').onclick=e=>{const b=e.target;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to reset';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete all data'},4000);return}
-  store={v:DATA_V,days:seed()};save();renderAll();b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
+  commit('All data deleted.',()=>{store={v:DATA_V,days:seed()}});b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
 
 /* ---------- nav ---------- */
 const views=['dash','add','hist','data','day'];
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   showView(b.dataset.v);};
-function showView(v){views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));replay($('v-'+v),'viewin');
+function showView(v){if(v==='data')renderBackupInfo();views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));replay($('v-'+v),'viewin');
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   if(v==='dash')renderDash(); if(v==='hist')renderHist(); if(v==='day')renderDay(); window.scrollTo(0,0)}
-function renderAll(){renderDash();renderHist();if(!$('v-day').classList.contains('hidden'))renderDay()}
+function renderHdr(){const d=sorted(),N=d.length;$('hdr').textContent=N?`${N} day${N>1?'s':''} · #${d[0].day}–#${d.at(-1).day}`:''}
+// after a change, redraw only the view on screen; the others redraw when opened
+function renderAll(){renderHdr();const v=views.find(x=>!$('v-'+x).classList.contains('hidden'))||'dash';if(v==='dash')renderDash();if(v==='hist')renderHist();if(v==='day')renderDay()}
 const THEME_KEY='krillion-theme';
 function themeMode(){try{return localStorage.getItem(THEME_KEY)||'auto'}catch(_){return 'auto'}}
 function applyTheme(){const m=themeMode(),root=document.documentElement,v=root.dataset.theme;
   const eff=m!=='auto'?m:(v==='dark'||v==='light'?v:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
   if(root.dataset.mode!==eff){root.dataset.mode=eff;if(document.readyState!=='loading'&&typeof renderDash==='function')renderDash()}
-  $('btnTheme').textContent='Theme: '+m[0].toUpperCase()+m.slice(1)}
-$('btnTheme').onclick=()=>{const order=['auto','dark','light'],n=order[(order.indexOf(themeMode())+1)%3];try{localStorage.setItem(THEME_KEY,n)}catch(_){}applyTheme()};
+  $('themeSeg').querySelectorAll('button').forEach(b=>{const on=b.dataset.t===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+$('themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem(THEME_KEY,b.dataset.t)}catch(_){}applyTheme()};
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(_){}
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 applyTheme();
-$('verNo').textContent=APP_VERSION;$('changelog').innerHTML=CHANGELOG.map(([v,dt,txt])=>`<li><b style="color:var(--ink)">${v}</b> <span class="muted">(${dt})</span>: ${esc(txt)}</li>`).join('');
+$('verNo').textContent=APP_VERSION;$('changelog').innerHTML=CHANGELOG.map(([v,dt,txt])=>`<li><b style="color:var(--ink)">${v}</b>: ${esc(txt)}</li>`).join('');
 // Clipboard paste: one tap reads the copied results page and runs the normal parser.
 if(navigator.clipboard&&typeof navigator.clipboard.readText==='function'&&navigator.permissions&&navigator.permissions.query){
-  const bc=$('btnClip');navigator.permissions.query({name:'clipboard-read'}).then(()=>{bc.classList.remove('hidden');$('btnParse').className='o'}).catch(()=>{});
+  const bc=$('btnClip');navigator.permissions.query({name:'clipboard-read'}).then(()=>{bc.classList.remove('hidden');if(typeof renderAddHelp==='function')renderAddHelp()}).catch(()=>{});
   bc.onclick=async()=>{let txt='';
     try{txt=await navigator.clipboard.readText()}catch(_){alertMsg('parseMsg','The browser blocked clipboard access. Paste into the box above instead (Ctrl+V, or long-press and Paste).',true);return}
     if(!txt.trim()){alertMsg('parseMsg','The clipboard is empty. Copy the whole results page first.',true);return}
@@ -798,7 +862,27 @@ if(IS_SITE){
     }).catch(()=>{});
   }
 }
+function renderAddHelp(){const clip=!$('btnClip').classList.contains('hidden');
+  const standalone=matchMedia('(display-mode: standalone)').matches, android=/Android/i.test(navigator.userAgent);
+  $('addHelp').innerHTML=`<ol style="margin:0 0 10px;padding-left:20px">
+    <li>On krillion.io, copy the whole results page. On a phone: press and hold the text, tap <b>Select all</b>, then <b>Copy</b>. On a computer: Ctrl+A, then Ctrl+C.</li>
+    <li>${clip?'Tap <b>Paste from clipboard</b>, or paste':'Paste it'} into the box below. It’s read straight away. If nothing shows up, tap <b>Read pasted text</b>.</li>
+    <li>Check the categories, fix any marked “check”, then tap <b>Save</b>.</li></ol>
+    ${IS_SITE&&standalone&&android?'<p style="margin:0 0 10px">Quicker: select the results text on krillion.io, tap <b>Share</b>, then <b>Trackrill</b>.</p>':''}
+    <p style="margin:0 0 10px">Several days at once are fine.</p>`}
+renderAddHelp();
 renderBackupInfo();
 prefillQuick();
+// opened from the share sheet (?share_text=…) or an icon shortcut (?go=add / ?go=cal)
+function handleLaunch(){let u;try{u=new URL(location.href)}catch(_){return null}const sp=u.searchParams;
+  const shared=['share_title','share_text','share_url'].map(k=>sp.get(k)).filter(Boolean);
+  const go=sp.get('go');if(!shared.length&&!go)return null;
+  try{history.replaceState(null,'',u.pathname)}catch(_){}
+  if(shared.length)return ()=>{showView('add');$('paste').value=shared.join('\n');$('btnParse').click()};
+  if(go==='add')return ()=>showView('add');
+  if(go==='cal')return ()=>{showView('hist');setHistMode('cal')};
+  return null}
+const launch=handleLaunch();
 if(!window.Chart){document.querySelector('main').insertAdjacentHTML('afterbegin','<p class="err">Charts could not load. Reload the page to try again.</p>')}
 renderAll();
+if(launch)launch();

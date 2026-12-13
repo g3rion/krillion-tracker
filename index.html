@@ -58,6 +58,15 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
 .rounds td:nth-child(6)::before{content:'vs usual ';color:var(--sub);font-weight:400}.rounds td:nth-child(7){grid-column:2/4;grid-row:4;color:var(--sub);font-size:12px}.rounds td:nth-child(7)::before{content:'Picked by '}}
 
 @media (max-width:600px){main{padding:12px 10px 40px}header{padding:10px 12px;gap:8px}.sw{grid-template-columns:1fr}.card{padding:12px}.cal{gap:3px}.cal .c{min-height:48px;padding:3px;font-size:10px}.cal .c b{font-size:12px}.cal .c .dn{display:none}.kpi .v{font-size:22px}#search{width:100%!important}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:13px;border:0;background:var(--card);color:var(--sub);padding:6px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--chip);color:var(--acc);font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);padding:10px 12px 10px 16px;border-radius:10px;background:#1f2a3a;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.3);font-size:14px}
+.toast button{font:inherit;font-weight:600;background:none;border:0;color:#7fb8ff;cursor:pointer;padding:4px 6px}
+.note{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--acc);background:var(--chip);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ed td{vertical-align:middle}.ed input[type=text]{width:100%}.ed select{max-width:100%}
+@media (max-width:700px){.ed,.ed tbody{display:block}.ed tr:first-child{display:none}.ed input[type=text],.ed select{width:100%;min-width:0}.ed tr{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}.ed td{border:0;padding:0}
+ .ed td:nth-child(1){grid-row:1/3}.ed td:nth-child(2),.ed td:nth-child(3){grid-column:2/4}.ed td:nth-child(4){grid-column:2}.ed td:nth-child(5){grid-column:3}.ed td:nth-child(6){grid-column:2}.ed td:nth-child(7){grid-column:3}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .card h2{font-size:15px;margin:0 0 10px;font-weight:600}
 .kpi .l{font-size:12px;color:var(--sub)}.kpi .v{font-size:26px;font-weight:600}.kpi .s{font-size:12px;color:var(--mut)}
@@ -75,7 +84,7 @@ textarea{width:100%;min-height:180px;font:13px/1.4 ui-monospace,Consolas,monospa
 input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 button.b{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
 button.o{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.danger{border-color:var(--bad);color:var(--bad)}
+button.danger{border-color:var(--bad);color:var(--bad)}button.danger.b{background:var(--bad);color:#fff}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .muted{color:var(--sub);font-size:13px}
 .msg{margin-top:10px;font-size:14px}
@@ -95,6 +104,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 .savebar{position:sticky;top:0;z-index:4;background:var(--card);padding:10px 0;margin-top:12px;border-bottom:1px solid var(--line)}
 #curio ul{columns:2;column-gap:32px}#curio li{break-inside:avoid;margin-bottom:6px}
 @media (max-width:700px){
+ .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
  #nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  #nav button{flex:1;font-size:14px;padding:10px 4px}
  body{padding-bottom:72px}
@@ -116,14 +126,13 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <button data-v="dash" class="on">Dashboard</button>
     <button data-v="add">Add day</button>
     <button data-v="hist">History</button>
-    <button data-v="data">Backup</button>
+    <button data-v="data">Settings</button>
   </nav>
   <span class="muted" id="hdr"></span>
-  <button class="o" id="btnCal" style="margin-left:auto;padding:5px 9px;line-height:0" title="Calendar" aria-label="Open calendar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
-  <button class="o" id="btnTheme" style="padding:5px 12px;font-size:13px" title="Switch between automatic, light and dark">Theme: Auto</button>
-  <button class="b hidden" id="btnInstall" style="padding:5px 12px;font-size:13px">Install app</button>
+  <button class="b hidden" id="btnInstall" style="margin-left:auto;padding:5px 12px;font-size:13px">Install app</button>
 </header>
 <main>
+<div id="toast" class="toast hidden" role="status"><span id="toastTxt"></span><button id="toastUndo">Undo</button></div>
 <div id="updBar" class="banner hidden"><span>A new version is ready.</span><button class="b" id="btnUpd" style="padding:4px 10px">Reload</button></div>
 <div id="iosCard" class="banner hidden" style="flex-wrap:nowrap"><span style="flex:1;min-width:0">Install Trackrill so your dives stay safe: Safari can clear a website’s data after 7 days without a visit. In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="o" id="iosClose" style="padding:4px 10px;flex:none" aria-label="Dismiss">✕</button></div>
 <div id="shareModal" class="modal hidden">
@@ -131,9 +140,6 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
   <canvas id="shareCanvas" width="1080" height="1080" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto;border-radius:12px"></canvas>
   <p class="muted" style="font-size:13px;margin:8px 0">No questions or answers on the card, so it won’t spoil the day for anyone.</p>
   <div class="row"><button class="b hidden" id="shareGo">Share</button><button class="o" id="shareDl">Download image</button></div><div id="shareMsg" class="msg"></div></div>
-</div>
-<div id="calModal" class="modal hidden">
-  <div class="card modal-box" id="gCal" role="dialog" aria-modal="true" aria-label="Calendar"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Calendar</h2><button class="o" id="calClose" style="padding:4px 10px;order:3" aria-label="Close calendar">✕</button><div class="row"><button class="o" id="calPrev" style="padding:4px 10px" aria-label="Previous month">←</button><b id="calTitle" style="min-width:120px;text-align:center"></b><button class="o" id="calNext" style="padding:4px 10px" aria-label="Next month">→</button></div></div><div id="calGrid"></div></div>
 </div>
 
 <section id="v-dash">
@@ -148,10 +154,9 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
   </div>
   <div class="card" id="gTrend" style="margin-top:16px"><h2>Daily score<span id="trendSub"></span></h2><div class="gbody"><div class="chart" style="height:280px"><canvas id="cTrend"></canvas></div></div><div class="glock"></div></div>
   <div class="grid two" style="margin-top:16px">
-    <div class="card" id="gPct"><h2>Better than X% of players, per dive</h2><div class="gbody"><div class="chart" style="height:240px"><canvas id="cPct"></canvas></div></div><div class="glock"></div></div>
     <div class="card" id="gRecap"><h2 id="recapTitle">Last week</h2><div id="recap"></div></div>
+    <div class="card" id="gRec"><h2>Personal records</h2><div class="gbody tscroll" id="records"></div><div class="glock"></div></div>
   </div>
-  <div class="card" id="gRec" style="margin-top:16px"><h2>Personal records</h2><div class="gbody tscroll" id="records"></div><div class="glock"></div></div>
   <div class="grid two" style="margin-top:16px">
     <div class="card" id="gRadar"><h2>Skill web: average points per answer, by category</h2><p class="muted" style="margin:-4px 0 6px;font-size:13px">Rings mark the tiers. Tap a category to see its answers.</p><div class="gbody"><div class="chart"><canvas id="cRadar"></canvas></div></div><div class="glock"></div></div>
     <div class="card" id="gCat"><h2>Categories</h2><div class="gbody tscroll" id="catTable"></div><div class="glock"></div></div>
@@ -170,9 +175,9 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 <section id="v-add" class="hidden">
   <div class="card">
     <h2>Paste results</h2>
-    <p class="muted" style="margin-top:0">Copy the whole results page and paste it here, or tap <b>Paste from clipboard</b> if you see it. It reads the page as soon as you paste. On a computer: Ctrl+A, then Ctrl+C. On a phone: press and hold on the page text, choose Select All, then Copy. Several days at once are fine. Categories are guessed automatically; fix any wrong ones before saving.</p>
+    <div class="muted" id="addHelp" style="margin-top:0"></div>
     <textarea id="paste" placeholder="Paste the Krillion results page here..."></textarea>
-    <div class="row" style="margin-top:10px"><button class="b hidden" id="btnClip">Paste from clipboard</button><button class="b" id="btnParse">Read pasted text</button><button class="o" id="btnClear">Clear</button></div>
+    <div class="row" style="margin-top:10px"><button class="b hidden" id="btnClip">Paste from clipboard</button><button class="o" id="btnParse">Read pasted text</button><button class="o" id="btnClear">Clear</button></div>
     <div id="parseMsg" class="msg"></div>
     <div id="preview"></div>
   </div>
@@ -201,10 +206,16 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
 
 <section id="v-hist" class="hidden">
   <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <h2 style="margin:0">All days</h2>
-      <input id="search" placeholder="Search questions or answers" style="width:280px">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">History</h2>
+      <div class="seg" id="histSeg"><button data-hm="list" class="on" aria-pressed="true">List</button><button data-hm="cal" aria-pressed="false">Calendar</button></div>
     </div>
+    <div id="histCalWrap" class="hidden">
+      <div class="row" style="justify-content:center;margin-bottom:10px"><button class="o" id="calPrev" style="padding:4px 10px" aria-label="Previous month">←</button><b id="calTitle" style="min-width:140px;text-align:center"></b><button class="o" id="calNext" style="padding:4px 10px" aria-label="Next month">→</button></div>
+      <div id="calGrid"></div>
+    </div>
+    <div id="histListWrap">
+    <input id="search" placeholder="Search questions, answers or notes" style="width:320px;margin-bottom:8px">
     <div class="row" style="margin-bottom:10px">
       <select id="fTier" aria-label="Filter by tier"><option value="">All tiers</option></select>
       <select id="fCat" aria-label="Filter by category"><option value="">All categories</option></select>
@@ -214,6 +225,7 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
       <span class="muted" id="fCount"></span>
     </div>
     <div id="histList"></div>
+    </div>
   </div>
 </section>
 
@@ -233,6 +245,9 @@ table.pv td{overflow-wrap:anywhere}.catc{display:flex;flex-wrap:wrap;gap:4px;ali
     <details style="margin-top:12px;border:0"><summary class="muted">Restore from copied text</summary>
       <textarea id="restoreText" style="min-height:90px;margin-top:8px" placeholder="Paste a copied backup here"></textarea>
       <button class="o" id="btnPasteRestore" style="margin-top:8px">Restore</button></details>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <h2>Theme</h2>
+    <div class="row"><div class="seg" id="themeSeg"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div><span class="muted">Auto follows your device’s setting.</span></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h2>Version <span id="verNo"></span></h2>
     <ul class="tight muted" id="changelog" style="margin-bottom:0"></ul>
