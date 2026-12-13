@@ -34,16 +34,17 @@ You don't need a paid Krillion plan or its archive. Add each day right after you
 
 ## The app
 
-- **Install it:** Chrome and Edge show an **Install app** button. On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**.
+- **New here?** The empty dashboard offers a short tutorial (with a practice dive that isn't saved) and an example dashboard with made-up dives.
+- **Install it:** Chrome, Edge and Samsung Internet show an **Install app** button. Firefox for Android: menu, then **Install**. On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**. After your first save, Trackrill shows the steps for your browser.
 - **Works offline** after the first visit.
 - **Light and dark themes** (in Settings), and a layout that works on phones.
 - **Shortcuts:** long-press the app icon for "Add today's dive" or "Calendar" (Chrome on Android).
-- Updates arrive automatically. When a new version is ready, a **Reload** button appears.
+- Updates arrive automatically. When a new version is ready, a **Reload now** prompt appears, and after updating a short "What's new" note.
 
 ## Your data
 
 - Everything stays in your own browser on your own device. There are no accounts, no server and no tracking, and the app is set up so it can't send your data anywhere.
-- Data doesn't sync between devices or browsers. Use **Settings** to export a file or copy your data, and restore it on another device.
+- Data doesn't sync between devices or browsers. To move it, use **Settings > Send my dives to another device** (a link that carries your dives after the "#", the part browsers never send to a website), or export a backup file and import it on the other device.
 - Clearing your browser data deletes your dives, so keep a backup. Trackrill reminds you when your last backup is getting old, and on phones you can save a backup straight to Files or Drive.
 - On iPhone, install the app (Share, then Add to Home Screen). Safari can clear a website's data after 7 days without a visit, but installed apps keep theirs.
 
