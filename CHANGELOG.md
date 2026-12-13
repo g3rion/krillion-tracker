@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 (13 December 2026)
+
+Easier for new players.
+
+- Tutorial for adding a day: shown on the empty dashboard ("Show me how"), skippable, and replayable from Settings. It walks through copying the results, pasting and saving, with an optional practice dive that is read like a real one but never saved
+- Example dashboard: 30 made-up dives to show what Trackrill builds, clearly marked and never saved or mixed with your own
+- Install tip after your first save, matched to the browser: an Install button on Chrome, Edge and Samsung Internet, menu steps on Samsung Internet and Firefox for Android, Share then Add to Home Screen on iPhone. Nothing on desktop Firefox or once installed. It's also under Settings, Help
+- Clearer update prompt ("Reload now" or "Later") at the top of the screen, and a short "What's new" note once after each update
+- Move to a new phone with a backup file: **Send backup** on the old device (WhatsApp, Quick Share, Gmail or a chat with yourself), then on Android share the file straight into the installed Trackrill, or on any device tap **Open backup file**. A step-by-step "Move your dives here" guide, matched to the browser, is on the welcome screen, in the tutorial and in Settings. Before anything is added, Trackrill shows how many dives are new, which are already there and will be updated, and that nothing else is deleted; Undo works right after
+- The share target now also takes files, and a shared move link opens straight away
+- Or send your dives to another device with one link (Settings, Move to another device): all of them, or only the last 30 or 7 days for a much shorter link. The dives ride after the "#", which browsers never send to a website, in a compact compressed format; opening the link asks before adding them
+- "Next unlock" line under the top numbers while some cards are still locked
+- A paste that can't be read now shows which parts were found and which are missing, with an example of a good paste
+- Days played shows total depth instead of a streak (Krillion already counts your streak)
+
 ## 1.4.0 (13 December 2026)
 
 Quicker daily use, mostly on Android.

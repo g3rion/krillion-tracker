@@ -58,8 +58,8 @@ const PL_WORD=/\bpol(and|ish|ska|ski|skie|sk[ai])\b/i, PL_MAYBE=/(sz|cz|rz|dz|wi
 const DATA_V=2;
 function migrate(d){if((+d.v||1)<2){const P=RULES.find(x=>x[0]==='People & society');if(P)d.days.forEach(x=>(x.rounds||[]).forEach(r=>{if(r.cat==='Everyday & general'&&P[1].test(r.q))r.cat='People & society'}))}d.v=DATA_V;return d}
 const guessCat=q=>guessCatInfo(q).cat;
-const APP_VERSION='1.4.0';
-const CHANGELOG=[['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
+const APP_VERSION='1.5.0';
+const CHANGELOG=[['1.5.0','13 Dec 2026','Step-by-step tutorial for adding a day, with a practice dive that isn’t saved (replay it from Settings); example dashboard with made-up dives; after your first save, a tip on installing Trackrill that matches your browser; clearer update prompt, and a “What’s new” note after each update; move to a new phone with a backup file: Send backup on the old one, then share the file straight into Trackrill (Android, installed) or tap Open backup file, with a step-by-step “Move your dives here” guide; or send your dives with one link (all of them, or only recent ones); “Next unlock” line on the dashboard; a paste that can’t be read now shows what’s missing; total depth instead of a streak under Days played'],['1.4.0','13 Dec 2026','Share the results text straight into the installed app (Android); edit or delete a saved day (delete asks to confirm, and can be undone); notes on a day, searchable in History; long-press shortcuts on the app icon; Settings tab with the theme switch; calendar moved into History as a List / Calendar switch; clearer Add day instructions, and text pasted from the keyboard’s clipboard is read straight away; better-than-% chart removed; faster History with long logs; changelog without dates'],['1.3.2','13 Dec 2026','Fix: “Last backup” counts calendar days, so a backup from last night shows as yesterday, not today; it also shows the date'],['1.3.1','12 Dec 2026','Fixes: month and week stats follow today’s date; calendar reaches the current month; clearer “Your catch” pop-up that opens over the whole column, with decimals under 1%; gentle fade animations (off with reduced motion)'],['1.3.0','12 Dec 2026','Share card; better-than-% chart; last-week recap; personal records; backup reminders and share-sheet backup; iPhone storage note; paste preview with Save first and aligned columns; bottom tabs on phones; new fun stats with up and down wording, “since you last checked”, and fresher sets that mix themes and skip zero results; new “People & society” category (older data moves over automatically); categories and Polish tags learned from your own corrections; “Polish?” suggestion; skill web with a last-30-days line and tier rings'],['1.2.0','12 Dec 2026','Trackrill: now a website you can install as an app (GitHub Pages), works offline, updates itself; one-tap clipboard paste and instant reading when you paste; phone-friendly results reading; category check “✓ OK” button'],
  ['1.1.0','7 Dec 2026','Calendar behind the calendar icon, with a full day view (also from Latest dive and History); month-vs-month card; history filters; category check after pasting; “not logged yet” reminder; phone layout; theme switch; game colours and day bearing; depth landmarks; richer latest dive card; more fun stats; version and changelog'],
  ['1.0.1','6 Dec 2026','Latest dive card; first-run guide; stats unlock as you add days; rotating fun stats; copy and restore backup'],
  ['1.0.0','6 Dec 2026','First version: paste the day’s results (or just the score), dashboard with score trend, skill web, tiers, categories and fun stats, history with search, backup and CSV export']];
@@ -69,12 +69,13 @@ function normDay(d){if(!d||typeof d.day!=='number'||!isFinite(d.day)||typeof d.t
   return {day:Math.round(d.day),total:Math.max(0,Math.round(d.total)),pct:Number.isFinite(d.pct)?d.pct:null,rounds:rounds.length===7?rounds:[],...(note?{note}:{})}}
 const NOTE_MAX=300;
 
+let DEMO=false,realStore=null;
 let store=load();
 function seed(){return migrate({v:1,days:JSON.parse(document.getElementById('seed').textContent)}).days}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(Array.isArray(d.days)){d.days=d.days.map(normDay).filter(Boolean);if((+d.v||1)<DATA_V){migrate(d);d._mig=1}const have=new Set(d.days.map(x=>x.day));seed().forEach(x=>{if(!have.has(x.day))d.days.push(x)});return d}}}catch(e){}return {v:DATA_V,days:seed()}}
 let saveWarned=false;
 if(store._mig){delete store._mig;save()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){if(!saveWarned){saveWarned=true;alertMsg('dataMsg','Could not save in this browser. Use Export backup to keep your data.',true)}}}
+function save(){if(DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){if(!saveWarned){saveWarned=true;alertMsg('dataMsg','Could not save in this browser. Use Export backup to keep your data.',true)}}}
 function sorted(){return [...store.days].sort((a,b)=>a.day-b.day)}
 
 const REDUCED=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,7 +127,6 @@ function parseText(t){
 
 /* ---------- stats ---------- */
 function allRounds(days){const o=[];for(const d of days)(d.rounds||[]).forEach((r,i)=>o.push({...r,day:d.day,rnd:i+1}));return o}
-function streak(days){if(!days.length)return 0;let s=1;for(let i=days.length-1;i>0;i--){if(days[i].day-days[i-1].day===1)s++;else break}return s}
 
 const charts={};
 function chart(id,cfg){if(charts[id])charts[id].destroy();if(!window.Chart)return;if(REDUCED())Chart.defaults.animation=false;else if(Chart.defaults.animation)Chart.defaults.animation.duration=0;if(!REDUCED())cfg.options=Object.assign({},cfg.options,{plugins:Object.assign({},cfg.options&&cfg.options.plugins,{tooltip:Object.assign({animation:{duration:160,easing:'easeOutQuad'}},cfg.options&&cfg.options.plugins&&cfg.options.plugins.tooltip)})});charts[id]=new Chart($(id),cfg)}
@@ -151,7 +151,7 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 let calYM=null;
 function ymOf(n){const d=dateOf(n);return d.getUTCFullYear()*12+d.getUTCMonth()}
 function renderReminder(days){const tn=todayNum(),el=$('reminder');
-  if(tn==null||!days.length||days.some(d=>d.day===tn)||days.at(-1).day>tn){el.innerHTML='';return}
+  if(DEMO||tn==null||!days.length||days.some(d=>d.day===tn)||days.at(-1).day>tn){el.innerHTML='';return}
   el.innerHTML=`<div class="banner"><span>Today's dive <b>#${tn}</b> (${fmtDate(tn)}) isn't logged yet.</span><button class="o" id="goAdd" style="padding:4px 10px">Add it</button></div>`;
   $('goAdd').onclick=()=>document.querySelector('#nav button[data-v=add]').click()}
 function renderCal(days){
@@ -201,10 +201,12 @@ function renderDash(){
   const best=Math.max(...tot), bestDays=days.filter(d=>d.total===best).map(d=>'#'+d.day);
   const pcts=days.filter(d=>d.pct!=null).map(d=>d.pct), half=Math.floor(N/2);
   const lk=(need,have)=>['–',`unlocks at ${need} days`];
-  const k=[['Days played',N,`streak ${streak(days)}`],['Average',r0(mean(tot)),N>=3?`median ${median(tot)}`:'per day'],['Best',best,bestDays.slice(-3).join(', ')],
+  const dm=tot.reduce((a,x)=>a+x,0)*10, dk=dm>=1000?`${(dm/1000).toLocaleString('en',{maximumFractionDigits:dm>=1e5?0:1})} km`:`${dm} m`;
+  const k=[['Days played',N,`${dk} dived`],['Average',r0(mean(tot)),N>=3?`median ${median(tot)}`:'per day'],['Best',best,bestDays.slice(-3).join(', ')],
     N>=GATE.avg7+1?['Last 7 days',r0(mean(tot.slice(-7))),deltaTxt(mean(tot.slice(-7))-mean(tot))+' vs overall']:['Last 7 days',...lk(GATE.avg7+1,N)],
     N>=GATE.halves?['First half → second half',`${r0(mean(tot.slice(0,half)))} → ${r0(mean(tot.slice(half)))}`,'average per day']:['First half → second half',...lk(GATE.halves,N)],
     pcts.length>=GATE.pct?['Better than (avg)',r0(mean(pcts))+'%',`of players, ${pcts.length} days with data`]:['Better than (avg)',pcts.length?pcts.at(-1)+'%':'–',pcts.length?'latest day; average after 3 days':'shown on results pages']];
+  renderNextUnlock(N,F);
   $('kpis').innerHTML=k.map(([l,v,s])=>`<div class="card kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
 
   const MINC=4;
@@ -460,7 +462,7 @@ function renderDash(){
 
   // pick a set: new each day or after a new dive; prefer stats not seen lately, mix groups, favour latest-dive stats on dive day
   const SHOW=6, seed=Math.floor(Date.now()/864e5), SEEN=KEY+'-funseen', SETK=KEY+'-funset';
-  const lsJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}, lsW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const lsJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}, lsW=(k,v)=>{if(DEMO)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
   const ids=fun.map(f=>f.id);
   let seen=lsJ(SEEN,[]).filter(x=>x&&ids.includes(x.id)), set=lsJ(SETK,null);
   const want=Math.min(SHOW,fun.length);
@@ -510,8 +512,9 @@ $('btnParse').onclick=()=>{
   pasteLen=$('paste').value.length;
   const {days,problems}=parseText($('paste').value);
   pending=days;
-  if(!days.length&&problems.length){alertMsg('parseMsg',problems.join('; ')+'.',true);$('preview').innerHTML='';return}
-  if(!days.length){const v=$('paste').value.trim();alertMsg('parseMsg',/^\S*https?:\/\/\S+$/.test(v)?'That’s only a link, not the results text. On krillion.io, select the whole results text and share or copy that instead.':'No Krillion results found in the pasted text. Copy the whole results page, including the "KRILLION … Day #" header.',true);$('preview').innerHTML='';return}
+  sampleMode=$('paste').value===SAMPLE_TXT;$('pasteHelp').innerHTML='';
+  if(!days.length&&problems.length){alertMsg('parseMsg',problems.join('; ')+'.',true);$('preview').innerHTML='';$('pasteHelp').innerHTML=pasteDiag($('paste').value);return}
+  if(!days.length){const v=$('paste').value.trim();alertMsg('parseMsg',/^\S*https?:\/\/\S+$/.test(v)?'That’s only a link, not the results text. On krillion.io, select the whole results text and share or copy that instead.':'No Krillion results found in the pasted text. Copy the whole results page, including the "KRILLION … Day #" header.',true);$('preview').innerHTML='';if(!/^\S*https?:\/\/\S+$/.test(v))$('pasteHelp').innerHTML=pasteDiag($('paste').value);return}
   const have=new Set(store.days.map(d=>d.day));
   const dup=days.filter(d=>have.has(d.day)).map(d=>'#'+d.day);
   let m=`Found ${days.length} day${days.length>1?'s':''}.`;
@@ -519,16 +522,21 @@ $('btnParse').onclick=()=>{
   if(problems.length) m+=' Check: '+problems.join('; ')+'.';
   const nchk=days.reduce((a,d)=>a+d.rounds.filter(r=>r.chk).length,0);
   if(nchk) m+=` ${nchk} question${nchk>1?'s':''} matched no category keyword and got “Everyday & general”; they're marked “check” below.`;
+  if(sampleMode)m='Found the practice dive. '+m.replace(/^Found 1 day\. /,'');
   alertMsg('parseMsg',m,problems.length>0);
+  if(days.some(d=>!d.rounds.length))$('pasteHelp').innerHTML=pasteDiag($('paste').value);
+  if(tourStep==='copy'||tourStep==='paste')setTour('check');
   $('preview').innerHTML=`<div class="row savebar"><button class="b" id="btnSave">Save ${days.length} day${days.length>1?'s':''}</button><button class="o" id="btnDiscard">Discard</button></div>`+days.map((d,di)=>`<div style="margin-top:16px"><div class="row"><b>Day #${d.day}</b><span class="muted">${fmtDate(d.day)} · ${d.total} points${d.pct!=null?` · better than ${d.pct}%`:''}</span></div>
     <div class="tscroll">${d.rounds.length?`<table class="pv" style="margin-top:6px">${roundHead}${d.rounds.map((r,ri)=>roundRow(r,di,ri,'p')).join('')}</table>`:'<p class="muted" style="margin:6px 0 0">Score only: the answers were incomplete.</p>'}</div></div>`).join('');
   $('btnDiscard').onclick=()=>$('btnClear').click();
   $('preview').scrollIntoView({block:'start',behavior:'smooth'});
   $('btnSave').onclick=()=>{
-    const n=pending.length,list=pending;
+    if(sampleMode){pending=[];$('preview').innerHTML='';$('paste').value='';pasteLen=0;sampleMode=false;alertMsg('parseMsg','That was the practice dive, so it wasn’t saved. Your log is unchanged.',false);if(tourStep)setTour('done',{sample:true});return}
+    const n=pending.length,list=pending,first=!store.days.length;
     commit(`Saved ${n} day${n>1?'s':''}.`,()=>{for(const d of list){d.rounds.forEach(r=>delete r.plq);const old=store.days.find(x=>x.day===d.day);if(old&&old.note&&!d.note)d.note=old.note;store.days=store.days.filter(x=>x.day!==d.day);store.days.push(d)}});
     if(IS_SITE)askPersist();alertMsg('parseMsg',`Saved ${n} day${n>1?'s':''}.`,false);
     pending=[];$('preview').innerHTML='';$('paste').value='';prefillQuick();
+    afterFirstSave(first);
   };
 };
 $('paste').addEventListener('paste',()=>setTimeout(()=>{if($('paste').value.trim())$('btnParse').click()},0));
@@ -536,7 +544,7 @@ $('paste').addEventListener('paste',()=>setTimeout(()=>{if($('paste').value.trim
 let pasteLen=0;$('paste').addEventListener('input',e=>{const v=$('paste').value,grew=v.length-pasteLen;pasteLen=v.length;
   if(e.inputType==='insertFromPaste')return;
   if(grew>=40&&/KRILLION/i.test(v)&&/(Day|Dive)\s*#\d+/i.test(v))setTimeout(()=>$('btnParse').click(),0)});
-$('btnClear').onclick=()=>{$('paste').value='';pasteLen=0;$('preview').innerHTML='';$('parseMsg').textContent='';pending=[]};
+$('btnClear').onclick=()=>{$('paste').value='';pasteLen=0;$('preview').innerHTML='';$('parseMsg').textContent='';$('pasteHelp').innerHTML='';pending=[];sampleMode=false};
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.dataset||!t.dataset.k)return;
   const list=t.dataset.k==='p'?pending:null;
@@ -564,8 +572,10 @@ $('btnQuick').onclick=()=>{
   if($('qScore').value===''||!Number.isInteger(s)||s<0||s>700||s%5){alertMsg('quickMsg','Enter a score between 0 and 700, in steps of 5.',true);return}
   const ex=store.days.find(d=>d.day===n);
   if(ex&&ex.rounds&&ex.rounds.length){alertMsg('quickMsg',`Day #${n} already has full answers saved; not overwritten.`,true);return}
+  const first=!store.days.length;
   commit(`Saved day #${n}.`,()=>{store.days=store.days.filter(d=>d.day!==n);store.days.push({day:n,total:s,pct:null,rounds:[],...(ex&&ex.note?{note:ex.note}:{})})});
   alertMsg('quickMsg',`Saved day #${n}: ${s} points.`,false);$('qScore').value='';prefillQuick();
+  afterFirstSave(first);
 };
 
 /* ---------- history ---------- */
@@ -611,7 +621,7 @@ $('histList').onclick=e=>{
 /* ---------- edit, delete, undo ---------- */
 let undoSnap=null,toastT=null;
 // every change to saved days goes through here, so it can be undone from the toast
-function commit(msg,fn,after){const snap=JSON.stringify(store.days);fn();save();renderAll();showToast(msg,snap,after)}
+function commit(msg,fn,after){if(DEMO){showToast('This is the example dashboard, so nothing can be changed here.',null);return}const snap=JSON.stringify(store.days);fn();save();renderAll();showToast(msg,snap,after)}
 function showToast(msg,snap,after){undoSnap=snap?{snap,after}:null;$('toastTxt').textContent=msg;$('toastUndo').classList.toggle('hidden',!snap);const el=$('toast');el.classList.remove('hidden','fading');replay(el,'viewin');
   clearTimeout(toastT);toastT=setTimeout(hideToast,snap?10000:2500)}
 function hideToast(){clearTimeout(toastT);undoSnap=null;fadeHide($('toast'))}
@@ -772,13 +782,13 @@ function agoTxt(ms){const a=new Date(ms),b=new Date(),n=Math.round((new Date(b.g
 const bkDate=ms=>new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
 function renderBackupInfo(){const t=lastBackup();$('backupInfo').textContent=t?`Last backup: ${agoTxt(t)} (${bkDate(t)}).`:'No backup made in this browser yet.'}
 function markBackup(){try{localStorage.setItem(BK_KEY,String(Date.now()))}catch(_){}renderBackupInfo();$('bkReminder').innerHTML=''}
-function renderBkReminder(days){const el=$('bkReminder'),t=lastBackup(),due=days.length>=10&&(!t||Date.now()-t>14*864e5);
+function renderBkReminder(days){const el=$('bkReminder'),t=lastBackup(),due=!DEMO&&days.length>=10&&(!t||Date.now()-t>14*864e5);
   el.innerHTML=due?`<div class="banner"><span>${t?`Your last backup was ${agoTxt(t)}.`:'You haven’t made a backup yet.'} A backup keeps your dives safe if this browser’s data is cleared.</span><button class="o" id="goBackup" style="padding:4px 10px">Back up now</button></div>`:'';
   if(due)$('goBackup').onclick=()=>showView('data')}
 const bkName=()=>`krillion-backup-${new Date().toISOString().slice(0,10)}.json`;
 function bkFile(){for(const type of ['application/json','text/plain']){try{const f=new File([JSON.stringify(store)],bkName(),{type});if(navigator.canShare&&navigator.canShare({files:[f]}))return f}catch(_){}}return null}
-if(bkFile())$('btnShareBackup').classList.remove('hidden');
-$('btnShareBackup').onclick=async()=>{const f=bkFile();if(!f)return;try{await navigator.share({files:[f],title:'Trackrill backup'});markBackup();alertMsg('dataMsg','Backup shared. Keep the file somewhere safe, like Files or Drive.',false)}catch(e){if(e&&e.name==='AbortError')return;alertMsg('dataMsg','Sharing didn’t work here. Use Export backup instead.',true)}};
+if(bkFile()){$('btnShareBackup').classList.remove('hidden');$('shareBkHint').classList.remove('hidden');$('btnExport').classList.replace('b','o')}
+$('btnShareBackup').onclick=async()=>{const f=bkFile();if(!f)return;try{await navigator.share({files:[f],title:'Trackrill backup'});markBackup();alertMsg('dataMsg','Backup sent. On the other device, share the file to Trackrill or tap Open backup file. Or keep it somewhere safe, like Files or Drive.',false)}catch(e){if(e&&e.name==='AbortError')return;alertMsg('dataMsg','Sharing didn’t work here. Use Export backup instead.',true)}};
 async function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(_){}}
 
 let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(_){}
@@ -798,23 +808,43 @@ $('btnCsv').onclick=()=>{
 function mergeIn(list,msg){commit(msg,()=>{const map=new Map(store.days.map(x=>[x.day,x]));list.forEach(x=>map.set(x.day,x));store.days=[...map.values()]})}
 $('fileImport').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const rd=new FileReader();
-  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.days))throw 0;
-      const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw 0;mergeIn(ok,`Imported ${ok.length} days.`);alertMsg('dataMsg',`Imported ${ok.length} days (merged with what was here).`,false)}
-    catch(_){alertMsg('dataMsg','That file is not a Krillion tracker backup.',true)}e.target.value=''};
+  rd.onload=()=>{e.target.value='';hideModal('mgModal');takeText(String(rd.result||''),'file')};
+  rd.onerror=()=>{e.target.value='';alertMsg('dataMsg','That file couldn’t be read. Try saving it again.',true)};
   rd.readAsText(f);
 };
+// a backup (JSON), a move link, or neither, found in a file or shared text
+function backupDays(t){try{const d=JSON.parse(t);if(!d||!Array.isArray(d.days))return null;const ok=migrate({v:d.v,days:d.days.map(normDay).filter(Boolean)}).days;return ok.length?ok:null}catch(_){return null}}
+function findMove(t){const m=String(t).match(/#move=([A-Za-z0-9_\-]+)/);return m?m[1]:null}
+// decide what came in and ask before adding anything; returns false if it is not a backup or move link
+function takeText(t,from){const days=backupDays(t.trim());if(days){askImport(days,from);return true}
+  const mv=findMove(t);if(mv){openMove(mv);return true}
+  if(from==='file'){badImport('That file isn’t a Trackrill backup, so nothing was added. On the other device, use <b>Send backup</b> or <b>Export backup</b> and send the file it makes.');return true}
+  return false}
+function badImport(html){$('moveTitle').textContent='Nothing added';$('moveTxt').innerHTML=html;$('moveGo').classList.add('hidden');$('moveNo').textContent='OK';showModal('moveModal')}
+function askImport(days,from){const s=[...days].sort((a,b)=>a.day-b.day),have=new Set(store.days.map(d=>d.day)),same=s.filter(d=>have.has(d.day)).length,fresh=s.length-same,kept=store.days.filter(d=>!s.some(x=>x.day===d.day)).length;
+  const what=from==='link'?'This link carries':'This backup has',n=x=>`${x} dive${x===1?'':'s'}`;
+  $('moveTitle').textContent=from==='link'?'Add dives from another device?':'Add dives from this backup?';
+  let h=`${what} <b>${n(s.length)}</b> (#${s[0].day}–#${s.at(-1).day}).`;
+  if(!store.days.length)h+=` They’ll be added to Trackrill on this device.`;
+  else{h+=fresh?` ${fresh===s.length?'All of them are':fresh+' of them '+(fresh>1?'are':'is')} new and will be added.`:'';
+    h+=same?` ${same} ${same>1?'are':'is'} already here and will be replaced by the ${from==='link'?'link':'file'}’s version.`:'';
+    h+=kept?` Your other ${n(kept)} on this device stay as they are.`:''}
+  h+=' You can undo it right after.';
+  $('moveTxt').innerHTML=h;$('moveGo').classList.remove('hidden');$('moveGo').textContent='Add them';$('moveNo').textContent='Cancel';
+  $('moveGo').onclick=()=>{if(tourStep)endTour();if(DEMO)exitDemo(true);hideModal('mgModal');mergeIn(s,`Added ${n(s.length)} from the ${from==='link'?'link':'backup'}.`);hideModal('moveModal');showView('dash')};showModal('moveModal')}
 $('btnReset').onclick=e=>{const b=e.target;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to reset';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete all data'},4000);return}
   commit('All data deleted.',()=>{store={v:DATA_V,days:seed()}});b.dataset.armed='';b.textContent='Delete all data';alertMsg('dataMsg','All data deleted.',false)};
 
 /* ---------- nav ---------- */
 const views=['dash','add','hist','data','day'];
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(DEMO)exitDemo(true);
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   showView(b.dataset.v);};
-function showView(v){if(v==='data')renderBackupInfo();views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));replay($('v-'+v),'viewin');
+function showView(v){if(v==='data'){renderBackupInfo();if(typeof updMoveSize==='function')updMoveSize()}views.forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));replay($('v-'+v),'viewin');
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   if(v==='dash')renderDash(); if(v==='hist')renderHist(); if(v==='day')renderDay(); window.scrollTo(0,0)}
-function renderHdr(){const d=sorted(),N=d.length;$('hdr').textContent=N?`${N} day${N>1?'s':''} · #${d[0].day}–#${d.at(-1).day}`:''}
+function renderHdr(){const d=sorted(),N=d.length;$('hdr').textContent=DEMO?'Example · made-up dives':N?`${N} day${N>1?'s':''} · #${d[0].day}–#${d.at(-1).day}`:''}
 // after a change, redraw only the view on screen; the others redraw when opened
 function renderAll(){renderHdr();const v=views.find(x=>!$('v-'+x).classList.contains('hidden'))||'dash';if(v==='dash')renderDash();if(v==='hist')renderHist();if(v==='day')renderDay()}
 const THEME_KEY='krillion-theme';
@@ -839,13 +869,13 @@ if(navigator.clipboard&&typeof navigator.clipboard.readText==='function'&&naviga
 }
 // Installable app (only in the hosted build, which has a manifest).
 const IS_SITE=!!document.querySelector('link[rel="manifest"]');
+let deferred=null;
 if(IS_SITE){
   if(window.top!==window.self){document.body.textContent='Open Trackrill in its own tab.';throw new Error('framed')}
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  let deferred=null;
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('btnInstall').classList.remove('hidden')});
-  $('btnInstall').onclick=async()=>{if(!deferred)return;$('btnInstall').classList.add('hidden');deferred.prompt();try{await deferred.userChoice}catch(_){}deferred=null};
-  window.addEventListener('appinstalled',()=>{deferred=null;$('btnInstall').classList.add('hidden')});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('btnInstall').classList.remove('hidden');instTipBtn()});
+  $('btnInstall').onclick=()=>runInstall();
+  window.addEventListener('appinstalled',()=>{deferred=null;$('btnInstall').classList.add('hidden');hideModal('instModal');instTipBtn()});
   const IOS_KEY='trackrill-ios-card-closed';
   const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let closed=false;try{closed=localStorage.getItem(IOS_KEY)==='1'}catch(_){}
@@ -855,7 +885,7 @@ if(IS_SITE){
     let reloading=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
     navigator.serviceWorker.register('sw.js').then(reg=>{
-      const offer=w=>{$('updBar').classList.remove('hidden');$('btnUpd').onclick=()=>w.postMessage('skipWaiting')};
+      const offer=w=>{const el=$('updBar');el.classList.remove('hidden','fading');replay(el,'viewin');$('btnUpd').onclick=()=>{$('btnUpd').disabled=true;$('btnUpd').textContent='Reloading…';w.postMessage('skipWaiting')};$('btnUpdLater').onclick=()=>fadeHide(el)};
       if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
       reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;
         w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
@@ -876,13 +906,196 @@ prefillQuick();
 // opened from the share sheet (?share_text=…) or an icon shortcut (?go=add / ?go=cal)
 function handleLaunch(){let u;try{u=new URL(location.href)}catch(_){return null}const sp=u.searchParams;
   const shared=['share_title','share_text','share_url'].map(k=>sp.get(k)).filter(Boolean);
-  const go=sp.get('go');if(!shared.length&&!go)return null;
+  const go=sp.get('go'),post=sp.get('shared')==='1';if(!shared.length&&!go&&!post)return null;
   try{history.replaceState(null,'',u.pathname)}catch(_){}
-  if(shared.length)return ()=>{showView('add');$('paste').value=shared.join('\n');$('btnParse').click()};
+  if(post)return ()=>takeShared();
+  if(shared.length)return ()=>{if(!takeText(shared.join('\n'),'text'))pasteShared(shared.join('\n'))};
   if(go==='add')return ()=>showView('add');
   if(go==='cal')return ()=>{showView('hist');setHistMode('cal')};
   return null}
+
+function pasteShared(t){showView('add');$('paste').value=t;$('btnParse').click()}
+// the service worker keeps what was shared (a file and/or text) in a cache until the page picks it up
+async function takeShared(){let d=null;try{const c=await caches.open('share-in'),r=await c.match('shared');if(r){d=await r.json();await c.delete('shared')}}catch(_){}
+  if(!d){showView('add');return}
+  if(d.file!=null){if(d.bad)return badImport('That file was too big or couldn’t be read, so nothing was added.');
+    if(!takeText(d.file,'text')){if(/KRILLION/i.test(d.file))pasteShared(d.file);else takeText(d.file,'file')}return}
+  const t=[d.title,d.text,d.url].filter(Boolean).join('\n');if(!t){showView('add');return}
+  if(!takeText(t,'text'))pasteShared(t)}
+/* ---------- 1.5: new players ---------- */
+const UA=navigator.userAgent, IS_IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), IS_ANDROID=/Android/i.test(UA);
+const STANDALONE=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(_){return false}};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}}, lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+function showModal(id){const el=$(id);el.classList.remove('hidden','closing');const b=el.querySelector('.b:not(.hidden)')||el.querySelector('button');if(b)setTimeout(()=>b.focus(),30)}
+function hideModal(id){fadeHide($(id),'closing')}
+['wnModal','instModal','moveModal','mgModal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)hideModal(id)}));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;['wnModal','instModal','moveModal','mgModal','shareModal'].forEach(id=>{if(!$(id).classList.contains('hidden'))hideModal(id)})});
+
+// "Next unlock" line under the top figures
+function renderNextUnlock(N,F){const el=$('nextUnlock');const UNLOCKS=[['the score trend',0,GATE.trend],['the skill web',1,GATE.radar],['the category table',1,GATE.cat],['personal records',0,5],['the last-7-days figure',0,GATE.avg7+1],['question types',1,GATE.sw],['the sub-topic table',1,GATE.sub],['the first-half → second-half figure',0,GATE.halves],['the weekday chart',0,GATE.week]];
+  const left=UNLOCKS.map(([n,f,need])=>({n,need,have:f?F:N})).filter(x=>x.have<x.need);
+  if(DEMO||!left.length){el.classList.add('hidden');return}
+  const k=Math.min(...left.map(x=>x.need-x.have)),now=left.filter(x=>x.need-x.have===k),w=now[0].have!==N&&now.every(x=>x.have!==N)?' with answers':'';
+  const names=now.map(x=>x.n),list=names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0];
+  el.innerHTML=`<b>Next unlock:</b> ${esc(list)} in ${k} more day${k>1?'s':''}${w}.`;el.classList.remove('hidden')}
+
+// help when a paste can't be read
+const PASTE_EXAMPLE='KRILLION\nDive #150 complete\n390\n-3,900m\nbetter than 71% of today’s players\n…\ntap a round for every answer\n1\nName a country in South America\nUruguay\n60\n2\n…';
+function pasteDiag(t){t=String(t||'');
+  const chk=[[/KRILLION/i.test(t)&&/(Day|Dive)\s*#\d+/i.test(t),'The header with the day number (“KRILLION”, then “Dive #…” or “Day #…”)'],
+    [/\n\s*\d+(?:\/700)?\s*-[\d,]+m/.test(t),'The score and depth (for example “390” and “-3,900m”)'],
+    [/tap a round for every answer/i.test(t),'The rounds, which start after “tap a round for every answer”']];
+  return `<div class="diag"><b>What Trackrill found in your paste</b><ul>${chk.map(([ok,txt])=>`<li>${ok?'<span style="color:var(--good)">✓</span>':'<span style="color:var(--bad)">✗</span>'} ${esc(txt)}</li>`).join('')}</ul>
+    <div class="muted">Copy the whole results page, not part of it. On a phone: press and hold the text, tap <b>Select all</b>, then <b>Copy</b>. On a computer: Ctrl+A, then Ctrl+C. A good paste starts like this:</div><pre>${esc(PASTE_EXAMPLE)}</pre></div>`}
+
+// practice dive for the tutorial: read like a real one, never saved
+let sampleMode=false;
+function sampleText(){const tn=todayNum()??BASE_DAY+60;let n=tn;const have=new Set(store.days.map(d=>d.day));while(have.has(n)&&n>1)n--;
+  const R=[['Name a country in South America','Uruguay',60,412],['Name a brand of sneakers','Asics',30,1893],['Name a famous painter','Caravaggio',85,96],['Name an animal that lives in the ocean','Sea cucumber',85,71],['Name a fruit that is red','Strawberry',10,5210],['Name a sport played with a racket','Padel',60,388],['Name a European capital','Ljubljana',60,301]];
+  return `KRILLION\nDive #${n} complete\n390\n-3,900m\nbetter than 71% of today's players\nthe catch\ntap a round for every answer\n`+R.map(([q,a,p,k],i)=>`\n${i+1}\n\n${q}\n\n${a}\n\n${k} other players chose this\n\n${p}\n+\n`).join('')+'logbook\n'}
+let SAMPLE_TXT='';
+
+// tutorial
+const TOUR_KEY='trackrill-tour-done';let tourStep=null,tourOpt={};
+function startTour(){if(DEMO)exitDemo();setTour('copy');showView('add')}
+function endTour(){tourStep=null;lsSet(TOUR_KEY,'1');fadeHide($('tour'));if(sampleMode||$('paste').value===SAMPLE_TXT&&SAMPLE_TXT)$('btnClear').click()}
+function setTour(step,opt){tourStep=step;tourOpt=opt||{};const el=$('tour'),clip=!$('btnClip').classList.contains('hidden');
+  const head=(n,t)=>`<div class="st">Tutorial · step ${n} of 4</div><h3>${t}</h3>`, skip='<button class="o" data-tour="skip">Skip tutorial</button>';
+  let h='';
+  if(step==='copy')h=head(1,'Copy your results')+`<p>Finish today’s dive on krillion.io. When the results page shows, copy all of it:</p><ol style="padding-left:20px"><li><b>Phone:</b> press and hold the text, tap <b>Select all</b>, then <b>Copy</b>.</li><li><b>Computer:</b> click the page, press Ctrl+A, then Ctrl+C.</li></ol><div class="row"><button class="b" data-tour="next">Next</button>${skip}</div><p class="muted" style="margin:10px 0 0">Already use Trackrill on another phone? <button class="lnk" data-tour="move">Move your dives here</button></p>`;
+  else if(step==='paste')h=head(2,'Paste them here')+`<p>${clip?'Tap <b>Paste from clipboard</b> below, or paste':'Paste'} into the box below. Trackrill reads it straight away.</p><p class="muted">No results to hand? Try a practice dive. It’s read like a real one, but never saved.</p><div class="row"><button class="b" data-tour="sample">Try a practice dive</button><button class="o" data-tour="back">Back</button>${skip}</div>`;
+  else if(step==='check')h=head(3,'Check and save')+`<p>Each round gets a category. If one is marked <b>check</b>, pick the right category or tap <b>✓ OK</b>. Tick <b>PL</b> for Polish answers. Then tap <b>Save</b>.</p>${sampleMode?'<p class="muted">This is the practice dive, so saving it won’t keep it.</p>':''}<div class="row">${skip}</div>`;
+  else if(step==='done')h=head(4,tourOpt.sample?'That’s all it takes':'Saved!')+(tourOpt.sample?`<p>The practice dive wasn’t kept, so your log is still empty. Add your real dive after you play, and the dashboard starts filling in. More cards unlock as you add days.</p><div class="row"><button class="b" data-tour="finish">Finish</button><button class="o" data-tour="demo">See an example dashboard</button></div>`:`<p>Your first dive is in. The dashboard fills in as you add days, and more cards unlock along the way.</p><div class="row"><button class="b" data-tour="finish">Go to the dashboard</button></div>`);
+  el.innerHTML=h;el.classList.remove('hidden','fading');replay(el,'viewin');
+  if(step==='done'||step==='check')el.scrollIntoView({block:'nearest'})}
+$('tour').onclick=e=>{const b=e.target.closest('[data-tour]');if(!b)return;const a=b.dataset.tour;
+  if(a==='skip')endTour();
+  else if(a==='next')setTour('paste');
+  else if(a==='back')setTour('copy');
+  else if(a==='sample'){SAMPLE_TXT=sampleText();showView('add');$('paste').value=SAMPLE_TXT;pasteLen=SAMPLE_TXT.length;$('btnParse').click()}
+  else if(a==='demo'){endTour();enterDemo()}
+  else if(a==='move')moveGuide();
+  else if(a==='finish'){const real=!tourOpt.sample;endTour();showView('dash');if(real)maybeInstallTip()}};
+$('tourStart').onclick=startTour;$('btnTour').onclick=startTour;
+function afterFirstSave(first){if(tourStep&&tourStep!=='done'){setTour('done',{sample:false});return}if(first)maybeInstallTip()}
+
+// example dashboard with made-up dives
+function makeDemo(){let s=20261213;const rnd=()=>{s=(s*1103515245+12345)>>>0;return s/4294967296};const pick=a=>a[Math.floor(rnd()*a.length)];
+  const Q={'Geography':[['Name a country in Africa',['Malawi','Eritrea','Gabon']],['Name a river in Europe',['Vistula','Loire','Douro']],['Name an island nation',['Palau','Malta','Tonga']],['Name a city with a famous bridge',['Mostar','Lisbon','Porto']]],
+    'Brands & tech':[['Name a car brand',['Skoda','Lancia','Dacia']],['Name an app on your phone',['Duolingo','Shazam','Strava']],['Name a brand of chocolate',['Wedel','Milka','Lindt']],['Name a phone maker',['Nokia','Xiaomi','Fairphone']]],
+    'Entertainment':[['Name a movie with a dragon',['Shrek','Mulan','Eragon']],['Name a band from the 80s',['Toto','a-ha','Europe']],['Name a TV series set in a hospital',['Scrubs','House','ER']],['Name a video game character',['Kirby','Geralt','Ezio']]],
+    'Sports':[['Name a sport played on ice',['Curling','Bandy','Hockey']],['Name a football club in Spain',['Getafe','Osasuna','Sevilla']],['Name a sport at the Olympics',['Biathlon','Fencing','Judo']],['Name a tennis player',['Hurkacz','Swiatek','Nadal']]],
+    'Food & drink':[['Name a type of pasta',['Orzo','Fusilli','Penne']],['Name a dessert',['Tiramisu','Pavlova','Baklava']],['Name a kind of cheese',['Oscypek','Gouda','Brie']],['Name a hot drink',['Mate','Chai','Cocoa']]],
+    'Nature & science':[['Name a planet or moon',['Titan','Europa','Mars']],['Name a chemical element',['Bismuth','Neon','Iron']],['Name a type of tree',['Linden','Birch','Oak']],['Name a bird',['Hoopoe','Stork','Robin']]],
+    'People & society':[['Name a famous scientist',['Curie','Copernicus','Newton']],['Name a job that needs a uniform',['Pilot','Nurse','Chef']],['Name a holiday celebrated in winter',['Hanukkah','Epiphany','Christmas']],['Name a famous queen',['Jadwiga','Cleopatra','Victoria']]],
+    'Everyday & general':[['Name something in a kitchen drawer',['Zester','Ladle','Fork']],['Name a board game',['Azul','Catan','Chess']],['Name something you take to the beach',['Snorkel','Towel','Sunscreen']],['Name a colour',['Teal','Mauve','Red']]]};
+  const skill={'Geography':.6,'Brands & tech':.75,'Entertainment':.55,'Sports':.35,'Food & drink':.4,'Nature & science':.45,'People & society':.55,'Everyday & general':.5};
+  const tierFor=k=>{const r=rnd();if(r<.07)return 0;const x=r*0.6+k*0.55;return x>1.02?100:x>.82?85:x>.6?60:x>.38?30:10};
+  const end=(todayNum()??BASE_DAY+60)-1,out=[];
+  for(let i=29;i>=0;i--){const day=end-i,rounds=[];for(let j=0;j<7;j++){const c=pick(CATS),[q,as]=pick(Q[c]),p=tierFor(skill[c]+(29-i)*0.004);const a=p<=10?as[2]:p<=30?as[1]:as[0];
+      rounds.push({q,a,p,picks:null,un:p===0&&rnd()<.5,cat:c,pl:/Wedel|Oscypek|Hurkacz|Swiatek|Jadwiga|Copernicus|Vistula/.test(a)})}
+    const total=rounds.reduce((x,r)=>x+r.p,0);out.push({day,total,pct:Math.max(3,Math.min(99,Math.round(total/5.2+rnd()*8))),rounds})}
+  return out.map(normDay).filter(Boolean)}
+function enterDemo(){if(DEMO)return;realStore=store;store={v:DATA_V,days:makeDemo()};DEMO=true;$('demoBar').classList.remove('hidden');renderHdr();showView('dash')}
+function exitDemo(stay){if(!DEMO)return;DEMO=false;store=realStore;realStore=null;$('demoBar').classList.add('hidden');renderHdr();if(!stay)showView('dash')}
+$('demoOpen').onclick=enterDemo;$('btnDemo').onclick=enterDemo;$('demoClose').onclick=()=>exitDemo();
+
+// install tip after the first save, matched to the browser
+const INST_KEY='trackrill-install-tip';
+function instSteps(){const samsung=/SamsungBrowser/i.test(UA),ff=/Firefox|FxiOS/i.test(UA);
+  if(deferred)return {go:true,how:''};
+  if(IS_IOS)return {go:false,how:'Tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>. Keep “Open as Web App” on if you see it.'};
+  if(IS_ANDROID&&samsung)return {go:false,how:'Tap the menu (☰), then <b>Add page to</b>, then <b>Home screen</b>.'};
+  if(IS_ANDROID&&ff)return {go:false,how:'Tap the menu (⋮), then <b>Install</b>.'};
+  if(IS_ANDROID)return {go:false,how:'Tap the menu (⋮), then <b>Add to home screen</b> or <b>Install app</b>.'};
+  return null}
+function instTipBtn(){const b=$('btnInstTip');if(b)b.classList.toggle('hidden',!(IS_SITE&&!STANDALONE()&&instSteps()))}
+function showInstallTip(){const st=instSteps();if(!st)return false;
+  const ben=['Its own icon on your home screen','Opens full screen, without the browser bar','Works offline'];
+  if(IS_ANDROID)ben.push('Share results from krillion.io straight into it, and long-press the icon for shortcuts');
+  if(IS_IOS)ben.push('Keeps your dives safer: Safari can clear a website’s data after 7 days without a visit');
+  $('instBody').innerHTML=`<p style="margin:0 0 8px">Add Trackrill to your ${IS_IOS||IS_ANDROID?'home screen':'computer'} and it works like an app:</p><ul class="tight">${ben.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>${st.how?`<p style="margin:12px 0 0"><b>How:</b> ${st.how}</p>`:''}<p class="muted" style="margin:10px 0 0;font-size:13px">Your saved dives come with it. You can find this again in Settings.</p>`;
+  $('instGo').classList.toggle('hidden',!st.go);$('instLater').textContent=st.go?'Not now':'OK';showModal('instModal');return true}
+function maybeInstallTip(){if(!IS_SITE||DEMO||STANDALONE()||lsGet(INST_KEY))return;if(showInstallTip())lsSet(INST_KEY,'1')}
+async function runInstall(){if(!deferred)return;const d=deferred;deferred=null;$('btnInstall').classList.add('hidden');hideModal('instModal');d.prompt();try{await d.userChoice}catch(_){}instTipBtn()}
+$('instGo').onclick=runInstall;$('instLater').onclick=()=>hideModal('instModal');$('instClose').onclick=()=>hideModal('instModal');$('btnInstTip').onclick=showInstallTip;
+
+// what's new, once after an update
+const SEEN_KEY='trackrill-seen-version';
+function whatsNew(){const seen=lsGet(SEEN_KEY);lsSet(SEEN_KEY,APP_VERSION);if(seen===APP_VERSION||(seen===null&&!HAD_DATA))return;
+  const e=CHANGELOG.find(x=>x[0]===APP_VERSION);if(!e)return;
+  $('wnTitle').textContent=`What’s new in Trackrill ${APP_VERSION}`;
+  $('wnList').innerHTML=e[2].split(/;\s*/).map(t=>`<li>${esc(t.charAt(0).toUpperCase()+t.slice(1))}</li>`).join('');showModal('wnModal')}
+$('wnOk').onclick=()=>hideModal('wnModal');$('wnClose').onclick=()=>hideModal('wnModal');
+
+// move dives to another device with one link (data after the #)
+const b64u=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+// compact move format: one line per day ("@" + day step, total if it differs from the rounds, %, note),
+// one line per round (points, flags and category packed in one number, question, answer, picks); then deflate + base64url
+const MV_P=[0,10,30,60,85,100];
+const mvEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/\t/g,'\\t').replace(/\n/g,'\\n').replace(/\r/g,'');
+const mvUn=t=>String(t).replace(/\\(.)/g,(m,c)=>c==='t'?'\t':c==='n'?'\n':c);
+function mvText(days){let prev=0;const out=['T1'];
+  for(const d of [...days].sort((x,y)=>x.day-y.day)){const sum=d.rounds.reduce((x,r)=>x+r.p,0);
+    out.push('@'+(d.day-prev).toString(36)+','+(d.rounds.length===7&&sum===d.total?'':d.total)+','+(d.pct??'')+(d.note?','+mvEsc(d.note):''));prev=d.day;
+    for(const r of d.rounds){const c=MV_P.indexOf(r.p)+6*((r.un?1:0)|(r.pl?2:0)|(r.chk?4:0))+48*Math.max(0,CATS.indexOf(r.cat));
+      out.push(c.toString(36)+'\t'+mvEsc(r.q)+'\t'+mvEsc(r.a)+(r.picks!=null?'\t'+r.picks.toString(36):''))}}
+  return out.join('\n')}
+function mvParse(t){const L=t.split('\n');if(L[0]!=='T1')throw new Error('bad');const days=[];let cur=null,prev=0;
+  for(const l of L.slice(1)){
+    if(l[0]==='@'){const [dd,tot,pct,...note]=l.slice(1).split(',');prev+=parseInt(dd,36);cur={day:prev,total:tot===''?null:+tot,pct:pct===''?null:+pct,rounds:[]};const n=note.join(',');if(n)cur.note=mvUn(n);days.push(cur)}
+    else if(cur&&l){const [c,q,a,pk]=l.split('\t'),k=parseInt(c,36),f=Math.floor(k/6)%8;
+      cur.rounds.push({q:mvUn(q??''),a:mvUn(a??''),p:MV_P[k%6]??0,picks:pk?parseInt(pk,36):null,un:!!(f&1),pl:!!(f&2),...(f&4?{chk:true}:{}),cat:CATS[Math.floor(k/48)]||'Everyday & general'})}}
+  days.forEach(d=>{if(d.total==null)d.total=d.rounds.reduce((x,r)=>x+r.p,0)});return days}
+const zip=async(u,dir)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'))).arrayBuffer());
+async function packMove(days){let u=new TextEncoder().encode(mvText(days)),tag='t';
+  if(window.CompressionStream){try{u=await zip(u,true);tag='c'}catch(_){}}
+  return location.origin+location.pathname+'#move='+tag+b64u(u)}
+async function unpackMove(h){const tag=h[0],u=unb64u(h.slice(1));let days;
+  if(tag==='c'||tag==='z'){if(!window.DecompressionStream)throw new Error('old');const txt=new TextDecoder().decode(await zip(u,false));days=tag==='c'?mvParse(txt):JSON.parse(txt).days}
+  else if(tag==='t')days=mvParse(new TextDecoder().decode(u));
+  else if(tag==='j')days=JSON.parse(new TextDecoder().decode(u)).days;else throw new Error('bad');
+  if(!Array.isArray(days))throw new Error('bad');const ok=migrate({v:DATA_V,days:days.map(normDay).filter(Boolean)}).days;if(!ok.length)throw new Error('bad');return ok}
+let moveMode='all';
+function moveDays(){const d=sorted();if(moveMode==='all'||!d.length)return d;const n=+moveMode,last=d.at(-1).day;return d.filter(x=>x.day>last-n)}
+let moveSizeT=0;
+async function updMoveSize(){if(!IS_SITE)return;const t=++moveSizeT,ds=moveDays();if(!ds.length){$('moveSize').textContent='There are no dives to send yet.';return}
+  const len=(await packMove(ds)).length;if(t!==moveSizeT)return;
+  $('moveSize').textContent=`${ds.length} dive${ds.length>1?'s':''} (#${ds[0].day}–#${ds.at(-1).day}), a link of about ${len.toLocaleString('en')} characters.`+(len>8000?' Some chat apps cut off very long links; sending only recent dives, or Export backup, avoids that.':'')}
+$('moveSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;moveMode=b.dataset.m;$('moveSeg').querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});$('moveInfo').textContent='';updMoveSize()};
+$('btnMove').onclick=async()=>{if(DEMO)return;const ds=moveDays();if(!ds.length){$('moveInfo').textContent='There are no dives to send yet.';return}
+  const link=await packMove(ds),n=ds.length,note=`Link for ${n} dive${n>1?'s':''} ready.`;
+  if(navigator.share&&(IS_ANDROID||IS_IOS)){try{await navigator.share({title:'My Trackrill dives',url:link});$('moveInfo').textContent=note+' Open it on the other device.';return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(link);$('moveInfo').textContent=note+' Copied: paste it into a message or note to yourself, then open it on the other device.'}
+  catch(_){$('moveInfo').textContent='Copying was blocked by the browser. Use Export backup instead.'}};
+async function checkMoveLink(){const h=location.hash;if(!h.startsWith('#move='))return;try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+  await openMove(h.slice(6))}
+async function openMove(code){let ok;try{ok=await unpackMove(code)}catch(e){$('moveTitle').textContent='Nothing added';$('moveTxt').textContent=e.message==='old'?'This browser is too old to open move links. On the first device, use Export backup and then Import backup here.':'This link is damaged or incomplete, so nothing was added. It may have been cut off by a chat app; try Export backup instead.';$('moveGo').classList.add('hidden');$('moveNo').textContent='OK';showModal('moveModal');return}
+  askImport(ok,'link')}
+$('moveNo').onclick=()=>hideModal('moveModal');
+if(IS_SITE)$('moveSec').classList.remove('hidden');
+// "Move your dives here" guide, matched to this device
+function moveGuide(){const ff=/Firefox|FxiOS/i.test(UA),samsung=/SamsungBrowser/i.test(UA),inst=STANDALONE();
+  const shareIn=IS_SITE&&IS_ANDROID&&!ff;
+  let h=`<p class="muted" style="margin:4px 0 0">Your dives live on each device separately, so you bring them over once with a backup file. It takes about a minute.</p>
+  <h3>1. On your old phone or computer</h3><ol><li>Open Trackrill and go to <b>Settings</b>.</li><li>Tap <b>Send backup</b> and pick WhatsApp, Quick Share, Gmail or a chat with yourself, and send it so this device gets it.</li></ol>
+  <p class="muted" style="margin:0">No <b>Send backup</b> there (older Trackrill or a computer)? Tap <b>Export backup</b>, then send the file it saves the same way.</p>`;
+  if(shareIn)h+=`<h3>2. On this phone: the quickest way</h3><ol>${inst?'<li>Trackrill is installed here ✓</li>':`<li><b>Install Trackrill first</b>, so it shows up in the share list. <button class="lnk" id="mgInst">How to install</button></li>`}
+    <li>Open the chat or email with the backup. Press and hold the file, tap <b>Share</b>, then <b>Trackrill</b>.</li><li>Trackrill opens and shows what’s in the backup. Tap <b>Add them</b>. Done.</li></ol>
+    <p class="muted" style="margin:0">Trackrill isn’t in the share list? Use the way below.</p><h3>Or, on any device</h3>`;
+  else h+=`<h3>2. On this ${IS_IOS||IS_ANDROID?'phone':'device'}</h3>`;
+  h+=`<ol><li>Tap the backup file in the chat or email so it downloads${IS_IOS?' (on iPhone, tap <b>Share</b>, then <b>Save to Files</b>)':''}.</li><li>Tap <b>Open backup file</b> below and pick it. It’s usually in <b>Downloads</b>, named “krillion-backup” and a date.${IS_ANDROID?` If your phone asks where to pick from, choose <b>Files</b> (“Pliki”${samsung?' on Samsung':''} in Polish), not Camera.`:''}</li><li>Check what’s in it and tap <b>Add them</b>. Done.</li></ol>
+  <p class="muted" style="margin:10px 0 0">Nothing on this device is deleted: dives from the backup are added, a day that’s on both is taken from the backup, and you can undo right after.</p>`;
+  $('mgBody').innerHTML=h;const ib=$('mgInst');if(ib)ib.onclick=()=>{hideModal('mgModal');if(!showInstallTip())alertMsg('dataMsg','Use your browser’s menu to install Trackrill.',false)};
+  showModal('mgModal');setTimeout(()=>{$('mgClose').focus({preventScroll:true});document.querySelector('#mgModal .modal-box').scrollTop=0},60)}
+$('mgOpen').onclick=()=>$('fileImport').click();$('mgDone').onclick=()=>hideModal('mgModal');$('mgClose').onclick=()=>hideModal('mgModal');
+$('moveHelpWelcome').onclick=moveGuide;$('moveHelpData').onclick=moveGuide;
+const HAD_DATA=store.days.length>0, MOVE_LINK=location.hash.indexOf('#move=')===0;
 const launch=handleLaunch();
 if(!window.Chart){document.querySelector('main').insertAdjacentHTML('afterbegin','<p class="err">Charts could not load. Reload the page to try again.</p>')}
 renderAll();
 if(launch)launch();
+instTipBtn();
+checkMoveLink();
+if(!launch&&!MOVE_LINK)whatsNew();
