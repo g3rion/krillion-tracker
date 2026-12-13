@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2 (13 December 2026)
+
+- "Open backup file" in Settings and the move guide is now called "Import backup", so it's clear that this is where you load a backup.
+- Picking a backup file no longer asks for microphone or camera access on Android. The file picker now only offers files (backup .json or .txt), not the camera or sound recorder.
+
 ## 1.5.1 (13 December 2026)
 
 - Version history in Settings is now a short list of version numbers. Open one to see what changed in it.
