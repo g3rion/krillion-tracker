@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 (13 December 2026)
+
+- Backup tab: "Last backup" now counts calendar days in your own time zone, so a backup made last night shows as "yesterday" instead of "today". It also shows the date, e.g. "yesterday (12 Dec 2026)", and refreshes each time you open the tab
+
 ## 1.3.1 (12 December 2026)
 
 Small fixes and polish.
