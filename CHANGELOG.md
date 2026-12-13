@@ -4,6 +4,7 @@
 
 - Moving dives to another device now works only with a backup file. The "send a link" option is gone from Settings, because chat apps can cut long links short when you tap them. Links sent earlier still open, and if one arrived cut short, Trackrill says how much came through and suggests a backup file.
 - Shorter, clearer backup texts in Settings, the move guide and the messages after saving or sending a backup.
+- On phones that can share files, **Back up now** on the backup reminder opens the send sheet straight away instead of going to Settings first. Where file sharing isn't available (for example Firefox), it still opens Settings.
 - Opening a move link on a device that had never opened Trackrill no longer loses the "Add dives?" question (the app used to reload itself once on the very first visit).
 
 ## 1.5.2 (13 December 2026)
