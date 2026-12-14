@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.4 (14 December 2026)
+
+- "Copy as text" is removed from Backup. Save a backup with Send backup or Download backup file. Paste copied backup still restores older copies.
+
 ## 1.5.3 (13 December 2026)
 
 - Moving dives to another device now works only with a backup file. The "send a link" option is gone from Settings. Links sent earlier still open, and if one arrived cut short, Trackrill says how much came through and suggests a backup file.
